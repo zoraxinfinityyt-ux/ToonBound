@@ -1,0 +1,110 @@
+# MangaVerse
+
+A manga **discovery, collection, review and community** app built with Flutter + Supabase.
+MangaVerse deliberately does **not** host, scrape or display manga chapters — it's about finding,
+organizing and talking about manga.
+
+- **Discover** — trending, data-driven shelves (Hidden Gems, Beginner Friendly, Completed…), 19 genres,
+  combinable filters (genre, status, type, demographic, score, popularity, year) and 7 sort orders,
+  debounced search across titles (English/romaji/Japanese/synonyms), authors and readers.
+- **Manga details** — banner/cover art, synopsis, staff, tags (spoiler tags hidden), relations,
+  similar titles, AniList score *and* MangaVerse community score computed from real ratings.
+- **Library** — Reading / Want to Read / Completed / Dropped with search, genre filter, 5 sorts,
+  grid & list views, optimistic updates and undo.
+- **Ratings & reviews** — one rating per user per manga (DB-enforced), reviews with spoiler gating,
+  likes, 4 sort orders, edit/delete, reporting.
+- **Community** — discussions with categories, tags, attached manga, spoilers, threaded replies,
+  likes, trending/latest/most-liked/most-discussed, search, edit/delete, reporting.
+- **Profiles** — avatar upload, bio, favorite genres & manga, follow/followers, stats computed from data,
+  public/private library, tabs for library/reviews/discussions.
+- **Personalized Home** — greeting, featured carousel (rotates daily), recommendations from genre
+  weights + ratings + library + AniList similarity, continue-exploring shelf, community activity.
+- **Notifications** — likes, replies, reply-to-reply, follows; realtime unread badge; mark read/all; clear.
+- **Auth** — sign up (live username availability), login, forgot/reset password, session persistence,
+  optional 3-step onboarding that seeds personalization. Guests can browse; actions prompt sign-in.
+
+## Architecture
+
+```
+lib/
+  core/            env, errors, backend access, router (go_router), routes, theme tokens
+  data/
+    anilist/       AniList GraphQL client (cache, rate limit, dedup, stale-if-error) + query model
+    models/        Manga, Profile, Review, Discussion, Reply, Notification…
+    repositories/  Supabase repositories (auth, profile, library, ratings, community, reports)
+  state/           Riverpod providers, paginated notifier, recommendation engine
+  widgets/         design system: covers, rails, grids, states, sheets, community widgets
+  features/        screens: home, discover, manga, library, reviews, community, profile, auth…
+supabase/migrations/0001_init.sql   schema, triggers, RLS, storage
+```
+
+- **State**: Riverpod 3 (plain providers/notifiers, no codegen). Automatic provider retry is disabled —
+  every error state has an explicit Retry.
+- **Navigation**: `StatefulShellRoute.indexedStack` keeps each tab's stack alive. Bottom bar on phones,
+  side rail on ≥720 px, extended rail on ≥1080 px. Content is width-capped on large screens.
+- **Metadata**: [AniList GraphQL API](https://docs.anilist.co) — public, keyless, CORS-enabled.
+  Adult titles are always filtered out. A slim copy of each manga a user interacts with is mirrored
+  to `manga_cache` so library/review rows join without API calls.
+- **Security**: RLS on every table. Like/reply counters, notifications and moderation fields are written
+  only by `SECURITY DEFINER` triggers; protect-column triggers stop clients from forging them.
+  Per-user write rate limits (posts, replies, reviews, reports) live in the database.
+
+## Setup
+
+### 1. Flutter
+Flutter 3.44+ / Dart 3.12+.
+```
+flutter pub get
+```
+
+### 2. Supabase (required for accounts & community; discovery works without it)
+1. Create a project at https://supabase.com.
+2. **SQL Editor** → run `supabase/migrations/0001_init.sql` (tables, RLS, triggers, the `avatars`
+   storage bucket, realtime for notifications), then `0002_hardening.sql` (locks trigger functions out of
+   the RPC API, faster RLS policies, extra indexes), then `0003_counters_do_not_mark_edited.sql`
+   (likes/replies no longer bump `updated_at`, so posts don't show as "edited"). If the project holds tables from an older
+   incompatible MangaVerse build, `supabase/reset_previous_schema.sql` drops them first (destructive).
+3. **Authentication → URL Configuration**
+   - *Site URL*: your web origin (e.g. `http://localhost:5173` in development).
+   - *Redirect URLs*: add `http://localhost:5173` and `io.mangaverse.app://auth-callback`.
+4. **Project Settings → API**: copy the Project URL and the **publishable / anon** key.
+   (Never use the `service_role` key in the app.)
+5. Copy `env.example.json` → `env.json` (git-ignored) and fill in the values.
+
+### 3. Run
+```
+flutter run --dart-define-from-file=env.json            # device/emulator
+flutter run -d chrome --dart-define-from-file=env.json  # web
+flutter run -d windows --dart-define-from-file=env.json # desktop
+```
+Without `env.json` the app runs in **browse-only mode**: discovery and manga details work,
+community features show a clear "backend not connected" state.
+
+### 4. Moderation
+Promote a moderator in SQL: `update profiles set role = 'moderator' where username = '…';`
+Moderators can hide/remove content (`moderation_status`) and review the `reports` table.
+
+## Testing
+```
+flutter analyze
+flutter test
+```
+Unit tests cover AniList parsing, query building, caching/dedup, 429 retry, offline fallback,
+library filtering/sorting, recommendation weights, pagination and validators; widget tests cover the
+rating meter, spoiler gate and empty/error states.
+
+### Live end-to-end tests (real Supabase)
+`test/live/backend_e2e_test.dart` drives the app's repositories and providers against a real project
+with two pre-confirmed accounts: sign-in, onboarding, library, ratings, reviews, discussions, replies,
+likes, follows, reports, notifications, stats, RLS ownership checks and cleanup. It is tagged `live`.
+```
+flutter test --exclude-tags live                                         # offline suite
+flutter test test/live --dart-define-from-file=test/live/live.local.json # live suite
+```
+`live.local.json` (git-ignored) contains `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `MV_TEST_EMAIL_1/2` and
+`MV_TEST_PASSWORD_1/2`.
+
+## Attribution
+Manga metadata and cover art are provided by AniList. Respect the
+[AniList API terms](https://anilist.gitbook.io/anilist-apiv2-docs/overview/terms-of-use) (non-commercial use,
+rate limits).

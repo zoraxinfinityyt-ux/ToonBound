@@ -1,0 +1,4 @@
+tags:
+  # Real-Supabase tests. They skip themselves unless credentials are passed via
+  # --dart-define-from-file=test/live/live.local.json.
+  live:

@@ -1,0 +1,268 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/theme/tokens.dart';
+import '../../data/models/manga.dart';
+import '../../data/models/social.dart';
+import '../../state/providers.dart';
+import '../../widgets/manga_widgets.dart';
+import '../../widgets/primitives.dart';
+import '../../widgets/sheets.dart';
+import '../../widgets/states.dart';
+import 'discussion_screen.dart';
+
+class ComposeDiscussionScreen extends ConsumerStatefulWidget {
+  const ComposeDiscussionScreen({super.key, this.manga, this.editId});
+  final Manga? manga;
+  final String? editId;
+
+  @override
+  ConsumerState<ComposeDiscussionScreen> createState() => _ComposeDiscussionScreenState();
+}
+
+class _ComposeDiscussionScreenState extends ConsumerState<ComposeDiscussionScreen> {
+  final _form = GlobalKey<FormState>();
+  final _title = TextEditingController();
+  final _body = TextEditingController();
+  final _tag = TextEditingController();
+  final _tagFocus = FocusNode();
+  final _tags = <String>[];
+  late DiscussionCategory _category = widget.manga != null ? DiscussionCategory.mangaSpecific : DiscussionCategory.general;
+  Manga? _manga;
+  bool _spoiler = false;
+  bool _busy = false;
+  bool _loading = false;
+  bool _dirty = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _manga = widget.manga;
+    if (widget.editId != null) _load();
+  }
+
+  Future<void> _load() async {
+    setState(() => _loading = true);
+    try {
+      final d = await ref.read(discussionRepoProvider).get(widget.editId!);
+      if (d.userId != ref.read(uidProvider)) throw Exception('not owner');
+      setState(() {
+        _title.text = d.title;
+        _body.text = d.body;
+        _tags.addAll(d.tags);
+        _category = d.category;
+        _manga = d.manga;
+        _spoiler = d.spoiler;
+      });
+    } catch (_) {
+      setState(() => _error = 'This discussion could not be loaded for editing.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _body.dispose();
+    _tag.dispose();
+    _tagFocus.dispose();
+    super.dispose();
+  }
+
+  void _addTag() {
+    final t = _tag.text.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9\-]'), '');
+    if (t.length < 2 || t.length > 24 || _tags.contains(t) || _tags.length >= 5) {
+      _tag.clear();
+      return;
+    }
+    setState(() {
+      _tags.add(t);
+      _dirty = true;
+    });
+    _tag.clear();
+    // Keep typing: re-focus the field after the chip row grows.
+    if (_tags.length < 5) WidgetsBinding.instance.addPostFrameCallback((_) => _tagFocus.requestFocus());
+  }
+
+  Future<void> _submit() async {
+    setState(() => _error = null);
+    if (!_form.currentState!.validate()) return;
+    setState(() => _busy = true);
+    try {
+      final repo = ref.read(discussionRepoProvider);
+      final Discussion d;
+      if (widget.editId != null) {
+        d = await repo.update(widget.editId!, title: _title.text, body: _body.text, category: _category, tags: _tags, spoiler: _spoiler, manga: _manga);
+        ref.invalidate(discussionProvider(d.id));
+      } else {
+        d = await repo.create(title: _title.text, body: _body.text, category: _category, tags: _tags, spoiler: _spoiler, manga: _manga);
+      }
+      invalidateDiscussionCaches(ref);
+      _dirty = false;
+      if (!mounted) return;
+      showSnack(context, widget.editId != null ? 'Discussion updated' : 'Discussion published');
+      if (widget.editId != null) {
+        context.pop();
+      } else {
+        context.pushReplacement('/discussion/${d.id}');
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mv;
+    final editing = widget.editId != null;
+    return PopScope(
+      canPop: !_dirty,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        if (await confirm(context, title: 'Discard post?', message: 'Your draft will be lost.', action: 'Discard') && context.mounted) {
+          setState(() => _dirty = false);
+          context.pop();
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(leading: const BackOrHome(), 
+          title: Text(editing ? 'Edit discussion' : 'New discussion'),
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: Space.md),
+              child: FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+                onPressed: _busy || _loading ? null : _submit,
+                child: _busy
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : Text(editing ? 'Save' : 'Publish'),
+              ),
+            ),
+          ],
+        ),
+        body: _loading
+            ? const ListSkeleton(count: 3)
+            : Form(
+                key: _form,
+                onChanged: () => _dirty = true,
+                child: ListView(padding: const EdgeInsets.all(Space.gutter), children: [
+                  MaxWidth(
+                    max: 760,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      if (_error != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: Space.lg),
+                          child: Panel(borderColor: c.danger, child: Text(_error!, style: context.text.bodySmall?.copyWith(color: c.ink))),
+                        ),
+                      Text('Category', style: context.text.titleSmall),
+                      const SizedBox(height: Space.sm),
+                      Wrap(spacing: 6, runSpacing: 6, children: [
+                        for (final cat in DiscussionCategory.values)
+                          ChoiceChip(
+                            avatar: Icon(cat.icon, size: 15),
+                            label: Text(cat.label),
+                            selected: _category == cat,
+                            onSelected: (_) => setState(() {
+                              _category = cat;
+                              _dirty = true;
+                            }),
+                          ),
+                      ]),
+                      const SizedBox(height: Space.xl),
+                      TextFormField(
+                        controller: _title,
+                        maxLength: 150,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: const InputDecoration(labelText: 'Title', hintText: 'Ask a question or make your case'),
+                        validator: (v) => (v == null || v.trim().length < 5) ? 'Titles need at least 5 characters' : null,
+                      ),
+                      const SizedBox(height: Space.md),
+                      TextFormField(
+                        controller: _body,
+                        maxLength: 10000,
+                        minLines: 8,
+                        maxLines: 24,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: const InputDecoration(labelText: 'Body', alignLabelWithHint: true, hintText: 'Share your thoughts, theory or recommendation…'),
+                        validator: (v) => (v == null || v.trim().length < 10) ? 'Write at least 10 characters' : null,
+                      ),
+                      const SizedBox(height: Space.md),
+                      Text('Attach a manga (optional)', style: context.text.titleSmall),
+                      const SizedBox(height: Space.sm),
+                      Panel(
+                        padding: const EdgeInsets.all(10),
+                        onTap: () async {
+                          final m = await showMangaPicker(context, title: 'Attach a manga');
+                          if (m != null) {
+                            setState(() {
+                              _manga = m;
+                              _dirty = true;
+                            });
+                          }
+                        },
+                        child: Row(children: [
+                          if (_manga != null) ...[
+                            SizedBox(width: 40, child: MangaCover(manga: _manga!, memWidth: 80)),
+                            const SizedBox(width: Space.md),
+                            Expanded(child: Text(_manga!.displayTitle, style: context.text.titleSmall)),
+                            IconButton(
+                              tooltip: 'Remove manga',
+                              onPressed: () => setState(() {
+                                _manga = null;
+                                _dirty = true;
+                              }),
+                              icon: const Icon(Icons.close),
+                            ),
+                          ] else ...[
+                            Icon(Icons.add_link_rounded, color: c.accent),
+                            const SizedBox(width: Space.md),
+                            Text('Link a manga', style: context.text.titleSmall),
+                          ],
+                        ]),
+                      ),
+                      const SizedBox(height: Space.xl),
+                      Text('Tags (up to 5)', style: context.text.titleSmall),
+                      const SizedBox(height: Space.sm),
+                      Wrap(spacing: 6, runSpacing: 6, children: [
+                        for (final t in _tags)
+                          InputChip(label: Text('#$t'), onDeleted: () => setState(() {
+                                _tags.remove(t);
+                                _dirty = true;
+                              })),
+                      ]),
+                      if (_tags.length < 5)
+                        TextField(
+                          controller: _tag,
+                          focusNode: _tagFocus,
+                          textInputAction: TextInputAction.done,
+                          decoration: InputDecoration(
+                            hintText: 'Add a tag and press enter',
+                            prefixText: '# ',
+                            suffixIcon: IconButton(tooltip: 'Add tag', onPressed: _addTag, icon: const Icon(Icons.add)),
+                          ),
+                          onSubmitted: (_) => _addTag(),
+                        ),
+                      const SizedBox(height: Space.md),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        value: _spoiler,
+                        onChanged: (v) => setState(() {
+                          _spoiler = v;
+                          _dirty = true;
+                        }),
+                        title: const Text('Contains spoilers'),
+                        subtitle: Text('The preview is hidden and readers tap to reveal.', style: context.text.bodySmall),
+                      ),
+                    ]),
+                  ),
+                ]),
+              ),
+      ),
+    );
+  }
+}
