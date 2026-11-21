@@ -62,7 +62,7 @@ class Manga {
     return n;
   }
 
-  /// Score on MangaVerse's 10-point scale.
+  /// Score on Hondana's 10-point scale.
   double? get score10 => averageScore == null ? null : averageScore! / 10;
 
   String get typeLabel {

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:mangaverse/core/theme/app_theme.dart';
-import 'package:mangaverse/widgets/community_widgets.dart';
-import 'package:mangaverse/widgets/sheets.dart';
-import 'package:mangaverse/widgets/states.dart';
+import 'package:hondana/core/theme/app_theme.dart';
+import 'package:hondana/widgets/community_widgets.dart';
+import 'package:hondana/widgets/sheets.dart';
+import 'package:hondana/widgets/states.dart';
 
 Widget _wrap(Widget child) => MaterialApp(theme: AppTheme.dark(), home: Scaffold(body: child));
 

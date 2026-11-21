@@ -41,7 +41,7 @@ class MaxWidth extends StatelessWidget {
       });
 }
 
-/// Screentone dots — MangaVerse's signature texture. Used sparingly behind
+/// Screentone dots — Hondana's signature texture. Used sparingly behind
 /// heroes, empty states and missing covers.
 class Halftone extends StatelessWidget {
   const Halftone({super.key, this.color, this.spacing = 7, this.maxRadius = 1.6, this.fade = HalftoneFade.down});

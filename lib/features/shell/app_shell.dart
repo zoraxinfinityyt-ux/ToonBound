@@ -187,7 +187,7 @@ class _RailItem extends StatelessWidget {
   }
 }
 
-/// The MangaVerse wordmark: a vermilion hanko seal + condensed wordmark.
+/// The Hondana wordmark: a vermilion hanko seal + condensed wordmark.
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key, this.size = 30, this.showWord = true});
   final double size;
@@ -207,7 +207,7 @@ class BrandMark extends StatelessWidget {
       ),
       if (showWord && wide) ...[
         const SizedBox(width: 10),
-        Text('MANGAVERSE', style: MvType.display(c.ink, size: size * 0.72).copyWith(letterSpacing: 1.6)),
+        Text('HONDANA', style: MvType.display(c.ink, size: size * 0.72).copyWith(letterSpacing: 1.6)),
       ],
     ]);
   }

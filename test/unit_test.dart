@@ -3,14 +3,14 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:mangaverse/core/errors.dart';
-import 'package:mangaverse/data/anilist/anilist_service.dart';
-import 'package:mangaverse/data/anilist/manga_query.dart';
-import 'package:mangaverse/data/models/manga.dart';
-import 'package:mangaverse/data/models/social.dart';
-import 'package:mangaverse/features/auth/auth_screens.dart';
-import 'package:mangaverse/features/library/library_screen.dart';
-import 'package:mangaverse/state/recommendations.dart';
+import 'package:hondana/core/errors.dart';
+import 'package:hondana/data/anilist/anilist_service.dart';
+import 'package:hondana/data/anilist/manga_query.dart';
+import 'package:hondana/data/models/manga.dart';
+import 'package:hondana/data/models/social.dart';
+import 'package:hondana/features/auth/auth_screens.dart';
+import 'package:hondana/features/library/library_screen.dart';
+import 'package:hondana/state/recommendations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Map<String, dynamic> _media(int id, {String title = 'Title', List<String> genres = const ['Action'], int score = 80}) => {

@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.mangaverse" "\0"
-            VALUE "FileDescription", "mangaverse" "\0"
+            VALUE "CompanyName", "com.hondana" "\0"
+            VALUE "FileDescription", "Hondana" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "mangaverse" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.mangaverse. All rights reserved." "\0"
-            VALUE "OriginalFilename", "mangaverse.exe" "\0"
-            VALUE "ProductName", "mangaverse" "\0"
+            VALUE "InternalName", "hondana" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 com.hondana. All rights reserved." "\0"
+            VALUE "OriginalFilename", "hondana.exe" "\0"
+            VALUE "ProductName", "Hondana" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

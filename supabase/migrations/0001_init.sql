@@ -1,5 +1,5 @@
 -- =====================================================================
--- MangaVerse — initial schema
+-- Hondana — initial schema
 -- Run this whole file once in Supabase Dashboard → SQL Editor (or `supabase db push`).
 -- Safe defaults: every table has RLS enabled; counters & notifications are
 -- maintained by SECURITY DEFINER triggers so clients can never forge them.
@@ -546,7 +546,7 @@ language sql stable set search_path = public, extensions as $$
            created_at desc;
 $$;
 
--- Community-favorite manga, computed from MangaVerse ratings.
+-- Community-favorite manga, computed from Hondana ratings.
 create or replace function public.community_top_manga(min_ratings int default 2, max_rows int default 20)
 returns table (manga_id int, average numeric, rating_count int)
 language sql stable set search_path = public, extensions as $$

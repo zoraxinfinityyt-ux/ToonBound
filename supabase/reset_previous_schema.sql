@@ -1,6 +1,6 @@
 -- =====================================================================
 -- ONE-TIME RESET for a Supabase project that still holds tables from an
--- earlier, incompatible MangaVerse version.
+-- earlier, incompatible version of this app.
 --
 -- !! DESTRUCTIVE: permanently deletes these tables AND ALL THEIR DATA. !!
 -- Auth users (auth.users) are NOT touched.

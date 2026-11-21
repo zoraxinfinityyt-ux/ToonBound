@@ -233,7 +233,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               loading: () => const ListSkeleton(count: 4, height: 64),
               error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(_readerSearchProvider(_q))),
               data: (list) => list.isEmpty
-                  ? EmptyState(glyph: '人', title: 'No readers found', message: 'No MangaVerse members match "$_q".')
+                  ? EmptyState(glyph: '人', title: 'No readers found', message: 'No Hondana members match "$_q".')
                   : ListView.builder(
                       itemCount: list.length,
                       itemBuilder: (_, i) => ListTile(

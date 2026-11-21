@@ -27,7 +27,7 @@ Future<bool> requireAuth(BuildContext context, WidgetRef ref, {String reason = '
         child: Padding(
           padding: const EdgeInsets.fromLTRB(Space.xl, 0, Space.xl, Space.xl),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Kicker('Join MangaVerse', jp: '参加'),
+            const Kicker('Join Hondana', jp: '参加'),
             const SizedBox(height: Space.md),
             Text('Sign in $reason.', style: ctx.text.headlineSmall),
             const SizedBox(height: Space.sm),

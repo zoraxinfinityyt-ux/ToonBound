@@ -28,6 +28,25 @@ class MvType {
 class AppTheme {
   const AppTheme._();
 
+  /// Downloads (or reads from cache) every font weight the theme uses and
+  /// waits for them, so the first frame is laid out with the real metrics.
+  /// Without this, widgets measured with a fallback font (e.g. chips) can stay
+  /// too narrow once the wider brand font arrives, clipping their labels.
+  static Future<void> preloadFonts({Duration timeout = const Duration(seconds: 4)}) async {
+    for (final w in const [FontWeight.w400, FontWeight.w500, FontWeight.w600, FontWeight.w700, FontWeight.w800]) {
+      GoogleFonts.manrope(fontWeight: w);
+    }
+    GoogleFonts.anton();
+    for (final w in const [FontWeight.w500, FontWeight.w700, FontWeight.w900]) {
+      GoogleFonts.notoSansJp(fontWeight: w);
+    }
+    try {
+      await GoogleFonts.pendingFonts().timeout(timeout);
+    } catch (_) {
+      // Offline or slow network: start anyway with fallback fonts.
+    }
+  }
+
   static ThemeData dark() => _build(MvColors.sumi, Brightness.dark);
   static ThemeData light() => _build(MvColors.washi, Brightness.light);
 

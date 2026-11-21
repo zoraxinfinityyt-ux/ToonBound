@@ -44,7 +44,7 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
-# MangaVerse local secrets
+# Hondana local secrets
 env.json
 supabase/test_accounts.local.md
 test/live/*.local.json

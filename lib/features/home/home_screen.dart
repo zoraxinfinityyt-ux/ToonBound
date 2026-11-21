@@ -123,7 +123,7 @@ class _Greeting extends ConsumerWidget {
                 style: context.text.headlineSmall,
               ),
               Text(
-                session.signedIn ? 'Ready to discover your next favorite manga?' : 'Welcome to MangaVerse — discover, collect, discuss.',
+                session.signedIn ? 'Ready to discover your next favorite manga?' : 'Welcome to Hondana — discover, collect, discuss.',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: context.text.bodySmall,

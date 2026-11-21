@@ -387,7 +387,7 @@ class CollectionScreen extends ConsumerWidget {
                           extra: Padding(
                             padding: const EdgeInsets.only(top: 6),
                             child: Text(
-                              'MangaVerse ${list[i].average.toStringAsFixed(1)} · ${list[i].count} rating${list[i].count == 1 ? '' : 's'}',
+                              'Hondana ${list[i].average.toStringAsFixed(1)} · ${list[i].count} rating${list[i].count == 1 ? '' : 's'}',
                               style: context.text.labelSmall?.copyWith(color: c.accent),
                             ),
                           ),

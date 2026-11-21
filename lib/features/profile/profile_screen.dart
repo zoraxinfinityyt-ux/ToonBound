@@ -104,7 +104,7 @@ class _ProfileViewState extends ConsumerState<ProfileView> with SingleTickerProv
             actions: [
               IconButton(
                 tooltip: 'Share profile',
-                onPressed: () => shareText(context, '${p.name} on MangaVerse', '/u/${p.username}'),
+                onPressed: () => shareText(context, '${p.name} on Hondana', '/u/${p.username}'),
                 icon: const Icon(Icons.ios_share_rounded, size: 20),
               ),
               if (widget.isMe)

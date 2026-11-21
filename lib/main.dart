@@ -19,7 +19,7 @@ Future<void> main() async {
   if (Env.hasBackend) {
     await Supabase.initialize(url: Env.supabaseUrl, publishableKey: Env.supabaseAnonKey);
   } else {
-    debugPrint('MangaVerse: SUPABASE_URL / SUPABASE_ANON_KEY not set — running in browse-only mode.');
+    debugPrint('Hondana: SUPABASE_URL / SUPABASE_ANON_KEY not set — running in browse-only mode.');
   }
 
   sharePlatform = (text) async {
@@ -27,6 +27,7 @@ Future<void> main() async {
   };
 
   final prefs = await SharedPreferences.getInstance();
+  await AppTheme.preloadFonts();
   final welcomeSeen = prefs.getBool('mv.welcomeSeen') ?? false;
 
   runApp(ProviderScope(
@@ -35,18 +36,18 @@ Future<void> main() async {
     overrides: [
       welcomeSeenProvider.overrideWith(() => WelcomeSeen(welcomeSeen)),
     ],
-    child: const MangaVerseApp(),
+    child: const HondanaApp(),
   ));
 }
 
-class MangaVerseApp extends ConsumerWidget {
-  const MangaVerseApp({super.key});
+class HondanaApp extends ConsumerWidget {
+  const HondanaApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
     return MaterialApp.router(
-      title: 'MangaVerse',
+      title: 'Hondana',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),

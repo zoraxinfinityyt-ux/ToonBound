@@ -1,14 +1,14 @@
-# MangaVerse
+# Hondana
 
 A manga **discovery, collection, review and community** app built with Flutter + Supabase.
-MangaVerse deliberately does **not** host, scrape or display manga chapters — it's about finding,
+Hondana deliberately does **not** host, scrape or display manga chapters — it's about finding,
 organizing and talking about manga.
 
 - **Discover** — trending, data-driven shelves (Hidden Gems, Beginner Friendly, Completed…), 19 genres,
   combinable filters (genre, status, type, demographic, score, popularity, year) and 7 sort orders,
   debounced search across titles (English/romaji/Japanese/synonyms), authors and readers.
 - **Manga details** — banner/cover art, synopsis, staff, tags (spoiler tags hidden), relations,
-  similar titles, AniList score *and* MangaVerse community score computed from real ratings.
+  similar titles, AniList score *and* Hondana community score computed from real ratings.
 - **Library** — Reading / Want to Read / Completed / Dropped with search, genre filter, 5 sorts,
   grid & list views, optimistic updates and undo.
 - **Ratings & reviews** — one rating per user per manga (DB-enforced), reviews with spoiler gating,
@@ -63,10 +63,10 @@ flutter pub get
    storage bucket, realtime for notifications), then `0002_hardening.sql` (locks trigger functions out of
    the RPC API, faster RLS policies, extra indexes), then `0003_counters_do_not_mark_edited.sql`
    (likes/replies no longer bump `updated_at`, so posts don't show as "edited"). If the project holds tables from an older
-   incompatible MangaVerse build, `supabase/reset_previous_schema.sql` drops them first (destructive).
+   incompatible earlier build, `supabase/reset_previous_schema.sql` drops them first (destructive).
 3. **Authentication → URL Configuration**
    - *Site URL*: your web origin (e.g. `http://localhost:5173` in development).
-   - *Redirect URLs*: add `http://localhost:5173` and `io.mangaverse.app://auth-callback`.
+   - *Redirect URLs*: add `http://localhost:5173` and `io.hondana.app://auth-callback`.
 4. **Project Settings → API**: copy the Project URL and the **publishable / anon** key.
    (Never use the `service_role` key in the app.)
 5. Copy `env.example.json` → `env.json` (git-ignored) and fill in the values.
