@@ -21,6 +21,8 @@ After the first deploy, open Supabase → Authentication → URL Configuration:
 - *Site URL*: `https://<your-domain>`
 - *Redirect URLs*: add `https://<your-domain>` (keep `io.toonbound.app://auth-callback` for Android/iOS).
 
+Production: `https://toonbound.zoraxinfinityyt.workers.dev` (Cloudflare Workers, deploys on every push to `main`).
+
 Without these entries, confirmation and password-reset emails send people back to the wrong site.
 
 ## 2. Crash reporting (Sentry)
