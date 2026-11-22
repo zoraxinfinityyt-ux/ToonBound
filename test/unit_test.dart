@@ -3,15 +3,15 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:hondana/core/errors.dart';
-import 'package:hondana/data/anilist/anilist_service.dart';
-import 'package:hondana/data/anilist/manga_query.dart';
-import 'package:hondana/data/models/manga.dart';
-import 'package:hondana/data/models/social.dart';
-import 'package:hondana/features/auth/auth_screens.dart';
-import 'package:hondana/features/library/library_screen.dart';
-import 'package:hondana/state/recommendations.dart';
-import 'package:hondana/widgets/manga_widgets.dart';
+import 'package:toonbound/core/errors.dart';
+import 'package:toonbound/data/anilist/anilist_service.dart';
+import 'package:toonbound/data/anilist/manga_query.dart';
+import 'package:toonbound/data/models/manga.dart';
+import 'package:toonbound/data/models/social.dart';
+import 'package:toonbound/features/auth/auth_screens.dart';
+import 'package:toonbound/features/library/library_screen.dart';
+import 'package:toonbound/state/recommendations.dart';
+import 'package:toonbound/widgets/manga_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Map<String, dynamic> _media(int id, {String title = 'Title', List<String> genres = const ['Action'], int score = 80}) => {

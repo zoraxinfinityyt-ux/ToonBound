@@ -16,7 +16,7 @@ class Space {
   static const gutter = 20.0;
 }
 
-/// Corner radii — Hondana uses tight, panel-like corners, not pills.
+/// Corner radii — ToonBound uses tight, panel-like corners, not pills.
 class Radii {
   const Radii._();
   static const sm = 4.0;

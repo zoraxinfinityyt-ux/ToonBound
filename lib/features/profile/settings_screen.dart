@@ -99,8 +99,8 @@ class SettingsScreen extends ConsumerWidget {
           header('About'),
           ListTile(
             leading: const Icon(Icons.info_outline),
-            title: const Text('Hondana'),
-            subtitle: const Text('Manga discovery, collections, reviews and community. Hondana does not host or display manga chapters.'),
+            title: const Text('ToonBound'),
+            subtitle: const Text('Manga discovery, collections, reviews and community. ToonBound does not host or display manga chapters.'),
           ),
           ListTile(
             leading: const Icon(Icons.dataset_outlined),

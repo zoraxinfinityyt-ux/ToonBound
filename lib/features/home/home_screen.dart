@@ -118,13 +118,13 @@ class _Greeting extends ConsumerWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               // Two lines so long names never get cut off on phones.
               Text(
-                profile != null ? '$greet,' : greet,
+                profile != null ? '$greet,' : '$greet — welcome to',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: context.text.bodySmall?.copyWith(color: c.inkMuted),
               ),
               Text(
-                profile?.name ?? 'Welcome to Hondana',
+                profile?.name ?? 'ToonBound',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: context.text.headlineSmall,

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Genres shown in Hondana. AniList models some of these (e.g. Isekai,
+/// Genres shown in ToonBound. AniList models some of these (e.g. Isekai,
 /// Historical) as *tags* rather than genres — [Genres.isTag] handles routing.
 class Genres {
   const Genres._();
@@ -232,7 +232,7 @@ class MangaQuery {
 }
 
 /// Curated, data-driven shelves. Each is just a query against AniList — no
-/// hand-picked titles. [communityFavorites] comes from Hondana ratings.
+/// hand-picked titles. [communityFavorites] comes from ToonBound ratings.
 enum DiscoveryCollection {
   trendingNow('Trending Now', '話題', 'What everyone is reading about this week',
       MangaQuery(sort: MangaSort.trending)),
@@ -248,7 +248,7 @@ enum DiscoveryCollection {
       MangaQuery(sort: MangaSort.popularity, status: PubStatus.finished)),
   recentlyAdded('Recently Added', '新着', 'Fresh entries in the database',
       MangaQuery(sort: MangaSort.added, minPopularity: 150)),
-  communityFavorites('Community Favorites', '推し', 'Top rated by Hondana readers', null);
+  communityFavorites('Community Favorites', '推し', 'Top rated by ToonBound readers', null);
 
   const DiscoveryCollection(this.title, this.kicker, this.subtitle, this.query);
   final String title;

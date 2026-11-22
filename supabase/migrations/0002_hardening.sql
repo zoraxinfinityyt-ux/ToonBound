@@ -1,5 +1,5 @@
 -- =====================================================================
--- Hondana — hardening pass (from Supabase advisors)
+-- ToonBound — hardening pass (from Supabase advisors)
 --  * pin search_path on touch_updated_at
 --  * trigger-only SECURITY DEFINER functions are not callable via RPC
 --  * RLS policies evaluate auth.uid()/is_moderator() once per query

@@ -105,7 +105,7 @@ class _Header extends ConsumerWidget {
         IconButton.filledTonal(
           style: IconButton.styleFrom(backgroundColor: Colors.black38, foregroundColor: Colors.white),
           tooltip: 'Share',
-          onPressed: () => shareText(context, 'Check out ${manga.displayTitle} on Hondana', '/manga/${manga.id}'),
+          onPressed: () => shareText(context, 'Check out ${manga.displayTitle} on ToonBound', '/manga/${manga.id}'),
           icon: const Icon(Icons.ios_share_rounded, size: 20),
         ),
         const SizedBox(width: Space.sm),
@@ -155,7 +155,7 @@ class _Header extends ConsumerWidget {
                       Wrap(spacing: Space.lg, runSpacing: Space.sm, children: [
                         if (manga.score10 != null) _Stat(value: manga.score10!.toStringAsFixed(1), label: 'AniList', icon: Icons.star_rounded, color: c.gold),
                         if (stats != null && stats.count > 0)
-                          _Stat(value: stats.average!.toStringAsFixed(1), label: 'Hondana · ${stats.count}', icon: Icons.local_fire_department_rounded, color: c.accent),
+                          _Stat(value: stats.average!.toStringAsFixed(1), label: 'ToonBound · ${stats.count}', icon: Icons.local_fire_department_rounded, color: c.accent),
                         if (manga.popularity != null) _Stat(value: compactNumber(manga.popularity!), label: 'readers', icon: Icons.people_alt_outlined, color: c.inkMuted),
                       ]),
                     ]),

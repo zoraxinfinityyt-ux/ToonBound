@@ -273,7 +273,7 @@ class ReviewCard extends ConsumerWidget {
               ownerId: r.userId,
               target: ReportTarget.review,
               id: r.id,
-              onShare: () => shareText(context, 'Review of ${r.manga?.displayTitle ?? 'a manga'} on Hondana: "${r.title}"', '/review/${r.id}'),
+              onShare: () => shareText(context, 'Review of ${r.manga?.displayTitle ?? 'a manga'} on ToonBound: "${r.title}"', '/review/${r.id}'),
               onEdit: () => Routes.writeReview(context, editId: r.id, manga: r.manga),
               onDelete: () async {
                 if (!await confirm(context, title: 'Delete review?', message: 'Your review and its likes will be removed permanently. Your rating stays.')) return;

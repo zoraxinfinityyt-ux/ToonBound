@@ -138,7 +138,7 @@ class _DiscussionScreenState extends ConsumerState<DiscussionScreen> {
                         ownerId: d.userId,
                         target: ReportTarget.discussion,
                         id: d.id,
-                        onShare: () => shareText(context, '"${d.title}" — a discussion on Hondana', '/discussion/${d.id}'),
+                        onShare: () => shareText(context, '"${d.title}" — a discussion on ToonBound', '/discussion/${d.id}'),
                         onEdit: () => Routes.editDiscussion(context, d.id),
                         onDelete: () => _deleteDiscussion(d),
                       ),

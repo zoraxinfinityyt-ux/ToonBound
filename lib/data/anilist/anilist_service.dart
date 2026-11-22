@@ -159,7 +159,7 @@ $_card''';
       throw const AppException('This manga could not be found.', kind: AppErrorKind.notFound);
     }
     if (media['isAdult'] == true) {
-      throw const AppException('This title is not available on Hondana.', kind: AppErrorKind.notFound);
+      throw const AppException('This title is not available on ToonBound.', kind: AppErrorKind.notFound);
     }
     return MangaDetails.fromAniList(media as Map<String, dynamic>);
   }

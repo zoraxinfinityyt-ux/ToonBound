@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hondana/data/models/manga.dart';
-import 'package:hondana/data/models/social.dart';
-import 'package:hondana/data/repositories/library_repository.dart';
-import 'package:hondana/state/providers.dart';
+import 'package:toonbound/data/models/manga.dart';
+import 'package:toonbound/data/models/social.dart';
+import 'package:toonbound/data/repositories/library_repository.dart';
+import 'package:toonbound/state/providers.dart';
 
 /// Initial fetch is slow and returns the server state *as of when it started*
 /// (empty), while writes complete quickly — the exact race seen right after login.

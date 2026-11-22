@@ -257,7 +257,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             BusyButton(label: 'Log in', busy: _busy, onPressed: Env.hasBackend ? _submit : null),
             const SizedBox(height: Space.lg),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text('New to Hondana?', style: context.text.bodyMedium?.copyWith(color: c.inkMuted)),
+              Text('New to ToonBound?', style: context.text.bodyMedium?.copyWith(color: c.inkMuted)),
               TextButton(onPressed: () => context.pushReplacement('/auth/signup'), child: const Text('Create an account')),
             ]),
           ]),

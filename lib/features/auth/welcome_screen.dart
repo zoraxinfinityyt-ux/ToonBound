@@ -10,7 +10,7 @@ import '../../widgets/manga_widgets.dart';
 import '../../widgets/primitives.dart';
 import '../shell/app_shell.dart';
 
-/// First-run screen: what Hondana is + entry points.
+/// First-run screen: what ToonBound is + entry points.
 class WelcomeScreen extends ConsumerWidget {
   const WelcomeScreen({super.key});
 

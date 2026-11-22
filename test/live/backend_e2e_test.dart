@@ -1,4 +1,4 @@
-// End-to-end test of Hondana's data layer against a REAL Supabase project.
+// End-to-end test of ToonBound's data layer against a REAL Supabase project.
 //
 // Not part of the default suite. Run with:
 //   flutter test test/live --dart-define-from-file=test/live/live.local.json
@@ -11,13 +11,13 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hondana/core/env.dart';
-import 'package:hondana/core/errors.dart';
-import 'package:hondana/data/models/manga.dart';
-import 'package:hondana/data/models/social.dart';
-import 'package:hondana/data/repositories/community_repository.dart';
-import 'package:hondana/state/paged.dart';
-import 'package:hondana/state/providers.dart';
+import 'package:toonbound/core/env.dart';
+import 'package:toonbound/core/errors.dart';
+import 'package:toonbound/data/models/manga.dart';
+import 'package:toonbound/data/models/social.dart';
+import 'package:toonbound/data/repositories/community_repository.dart';
+import 'package:toonbound/state/paged.dart';
+import 'package:toonbound/state/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -123,7 +123,7 @@ void main() {
           favoriteGenres: ['Action', 'Psychological', 'Fantasy'],
           favoriteManga: [berserk.id],
           displayName: 'Tester One',
-          bio: 'Seinen enjoyer. Testing Hondana.',
+          bio: 'Seinen enjoyer. Testing ToonBound.',
         );
     c.read(sessionProvider.notifier).setProfile(p);
     expect(c.read(sessionProvider).needsOnboarding, isFalse);

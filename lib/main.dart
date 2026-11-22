@@ -19,7 +19,7 @@ Future<void> main() async {
   if (Env.hasBackend) {
     await Supabase.initialize(url: Env.supabaseUrl, publishableKey: Env.supabaseAnonKey);
   } else {
-    debugPrint('Hondana: SUPABASE_URL / SUPABASE_ANON_KEY not set — running in browse-only mode.');
+    debugPrint('ToonBound: SUPABASE_URL / SUPABASE_ANON_KEY not set — running in browse-only mode.');
   }
 
   sharePlatform = (text) async {
@@ -36,18 +36,18 @@ Future<void> main() async {
     overrides: [
       welcomeSeenProvider.overrideWith(() => WelcomeSeen(welcomeSeen)),
     ],
-    child: const HondanaApp(),
+    child: const ToonBoundApp(),
   ));
 }
 
-class HondanaApp extends ConsumerWidget {
-  const HondanaApp({super.key});
+class ToonBoundApp extends ConsumerWidget {
+  const ToonBoundApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
     return MaterialApp.router(
-      title: 'Hondana',
+      title: 'ToonBound',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),

@@ -13,7 +13,7 @@ class Env {
   static const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
   static const _mobileRedirect = String.fromEnvironment(
     'AUTH_REDIRECT_URL',
-    defaultValue: 'io.hondana.app://auth-callback',
+    defaultValue: 'io.toonbound.app://auth-callback',
   );
 
   /// Optional: where the web build is hosted, used for share links from mobile.

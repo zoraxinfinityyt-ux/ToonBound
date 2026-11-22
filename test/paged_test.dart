@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hondana/state/paged.dart';
+import 'package:toonbound/state/paged.dart';
 
 class _Numbers extends PagedNotifier<int> {
   int calls = 0;
