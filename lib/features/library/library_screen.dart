@@ -137,6 +137,15 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with SingleTicker
                       onPressed: () => setState(() => _grid = !_grid),
                       icon: Icon(_grid ? Icons.view_list_rounded : Icons.grid_view_rounded),
                     ),
+                    PopupMenuButton<String>(
+                      tooltip: 'More',
+                      onSelected: (v) => context.push(v),
+                      itemBuilder: (_) => [
+                        PopupMenuItem(value: '/shelves', child: _MenuLine(Icons.bookmarks_outlined, 'My shelves')),
+                        PopupMenuItem(value: '/wrapped', child: _MenuLine(Icons.auto_awesome_outlined, 'Year in review')),
+                        PopupMenuItem(value: '/import', child: _MenuLine(Icons.download_outlined, 'Import from AniList / MAL')),
+                      ],
+                    ),
                   ]),
                 ),
               ),
@@ -187,6 +196,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with SingleTicker
               ),
             ),
           ),
+          const SliverToBoxAdapter(child: MaxWidth(child: LibraryUpdatesBanner())),
           SliverToBoxAdapter(
             child: MaxWidth(
               child: TabBar(
@@ -217,7 +227,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with SingleTicker
                               heroPrefix: 'lib',
                               statusFor: (m) {
                                 final e = items.firstWhere((x) => x.manga.id == m.id);
-                                return e.myRating != null ? 'You rated ${e.myRating}/10' : e.status.label;
+                                return e.progressLabel ?? (e.myRating != null ? 'You rated ${e.myRating}/10' : e.status.label);
                               },
                             )
                           else
@@ -247,7 +257,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with SingleTicker
       );
     }
     return switch (_status) {
-      null => EmptyState(glyph: '棚', title: 'Your shelf is empty', message: 'Find a manga you love and add it — your collection starts here.', actionLabel: 'Explore manga', onAction: explore),
+      null => Column(mainAxisSize: MainAxisSize.min, children: [
+          EmptyState(glyph: '棚', title: 'Your shelf is empty', message: 'Find a manga you love and add it — your collection starts here.', actionLabel: 'Explore manga', onAction: explore),
+          TextButton.icon(onPressed: () => context.push('/import'), icon: const Icon(Icons.download_outlined), label: const Text('Or import your AniList / MyAnimeList list')),
+        ]),
       LibraryStatus.reading => EmptyState(glyph: '読', title: 'Nothing in progress', message: 'Mark a manga as Reading to keep it front and center on Home.', actionLabel: 'Find something to read', onAction: explore),
       LibraryStatus.wantToRead => EmptyState(glyph: '願', title: 'Wishlist is empty', message: 'Your reading wishlist is empty. Discover manga and save your next adventure.', actionLabel: 'Explore', onAction: explore),
       LibraryStatus.completed => EmptyState(glyph: '完', title: 'No finished series yet', message: 'Completed manga land here — along with your ratings.', actionLabel: 'Browse completed series', onAction: () => Routes.collection(context, 'completedSeries')),
@@ -294,12 +307,19 @@ class _LibraryRow extends ConsumerWidget {
       heroPrefix: 'libl',
       extra: Padding(
         padding: const EdgeInsets.only(top: 8),
-        child: Row(children: [
-          Tag(entry.status.label, icon: entry.status.icon, color: entry.status.color(c), onTap: () => showLibrarySheet(context, ref, entry.manga)),
-          const SizedBox(width: 8),
-          if (entry.myRating != null) Tag('You: ${entry.myRating}/10', color: c.gold),
-          const Spacer(),
-          Text(ago(entry.updatedAt), style: context.text.labelSmall?.copyWith(color: c.inkFaint)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Tag(entry.status.label, icon: entry.status.icon, color: entry.status.color(c), onTap: () => showLibrarySheet(context, ref, entry.manga)),
+            const SizedBox(width: 8),
+            if (entry.myRating != null) Tag('You: ${entry.myRating}/10', color: c.gold),
+            const Spacer(),
+            Text(entry.progressLabel ?? ago(entry.updatedAt), style: context.text.labelSmall?.copyWith(color: c.inkFaint)),
+          ]),
+          if (entry.progressFraction != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: ClipRRect(borderRadius: Radii.r4, child: LinearProgressIndicator(value: entry.progressFraction, minHeight: 4)),
+            ),
         ]),
       ),
       trailing: IconButton(
@@ -309,4 +329,103 @@ class _LibraryRow extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// "What's new on your shelf": AniList changes since the reader last looked.
+class LibraryUpdatesBanner extends ConsumerWidget {
+  const LibraryUpdatesBanner({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final updates = ref.watch(libraryUpdatesProvider).value ?? const <LibraryUpdate>[];
+    if (updates.isEmpty) return const SizedBox.shrink();
+    final c = context.mv;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Space.gutter, Space.md, Space.gutter, 0),
+      child: Panel(
+        borderColor: c.accent.withValues(alpha: 0.5),
+        onTap: () => showUpdatesSheet(context, ref, updates),
+        padding: const EdgeInsets.symmetric(horizontal: Space.lg, vertical: Space.md),
+        child: Row(children: [
+          Icon(Icons.new_releases_outlined, color: c.accent),
+          const SizedBox(width: Space.md),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${updates.length} update${updates.length == 1 ? '' : 's'} on your shelf', style: context.text.titleSmall),
+              Text(
+                updates.take(2).map((u) => '${u.fresh.displayTitle}: ${u.changes.first}').join(' · '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.text.bodySmall,
+              ),
+            ]),
+          ),
+          Icon(Icons.chevron_right, color: c.inkFaint),
+        ]),
+      ),
+    );
+  }
+}
+
+Future<void> showUpdatesSheet(BuildContext context, WidgetRef ref, List<LibraryUpdate> updates) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (ctx) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.7,
+      builder: (ctx, scroll) => Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Space.gutter, 0, Space.sm, Space.sm),
+          child: Row(children: [
+            Expanded(child: Text("What's new", style: ctx.text.headlineSmall)),
+            TextButton(
+              onPressed: () async {
+                Navigator.pop(ctx);
+                try {
+                  await ref.read(libraryProvider.notifier).acknowledgeUpdates([for (final u in updates) u.fresh]);
+                  ref.invalidate(libraryUpdatesProvider);
+                } catch (e) {
+                  if (context.mounted) showError(context, e);
+                }
+              },
+              child: const Text('Mark all seen'),
+            ),
+          ]),
+        ),
+        Expanded(
+          child: ListView.builder(
+            controller: scroll,
+            itemCount: updates.length,
+            itemBuilder: (_, i) {
+              final u = updates[i];
+              return MangaListTile(
+                manga: u.fresh,
+                heroPrefix: 'upd',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Routes.manga(context, u.fresh);
+                },
+                extra: Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Wrap(spacing: 6, runSpacing: 6, children: [
+                    for (final ch in u.changes) Tag(ch, color: ctx.mv.accent, icon: Icons.fiber_new_outlined),
+                  ]),
+                ),
+              );
+            },
+          ),
+        ),
+      ]),
+    ),
+  );
+}
+
+class _MenuLine extends StatelessWidget {
+  const _MenuLine(this.icon, this.label);
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(children: [Icon(icon, size: 18), const SizedBox(width: 12), Text(label)]);
 }

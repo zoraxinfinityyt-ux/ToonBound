@@ -37,6 +37,7 @@ class ReviewRepository {
   Future<List<Review>> list({
     int? mangaId,
     String? userId,
+    List<String>? userIds,
     ReviewSort sort = ReviewSort.recent,
     int page = 0,
     int pageSize = kPageSize,
@@ -45,6 +46,7 @@ class ReviewRepository {
         var q = sb.from('reviews').select(Review.select);
         if (mangaId != null) q = q.eq('manga_id', mangaId);
         if (userId != null) q = q.eq('user_id', userId);
+        if (userIds != null) q = q.inFilter('user_id', userIds);
         final ordered = switch (sort) {
           ReviewSort.helpful => q.order('like_count', ascending: false).order('created_at', ascending: false),
           ReviewSort.recent => q.order('created_at', ascending: false),
@@ -141,6 +143,7 @@ class DiscussionRepository {
     DiscussionCategory? category,
     int? mangaId,
     String? userId,
+    List<String>? userIds,
     String? search,
     int page = 0,
     int pageSize = kPageSize,
@@ -149,7 +152,7 @@ class DiscussionRepository {
         final from = page * pageSize;
         final to = from + pageSize - 1;
         List<Map<String, dynamic>> rows;
-        if (sort == DiscussionSort.trending && mangaId == null && userId == null && (search?.isEmpty ?? true)) {
+        if (sort == DiscussionSort.trending && mangaId == null && userId == null && userIds == null && (search?.isEmpty ?? true)) {
           rows = await sb
               .rpc('trending_discussions', params: {'category_filter': category?.db})
               .select(Discussion.select)
@@ -159,6 +162,7 @@ class DiscussionRepository {
           if (category != null) q = q.eq('category', category.db);
           if (mangaId != null) q = q.eq('manga_id', mangaId);
           if (userId != null) q = q.eq('user_id', userId);
+          if (userIds != null) q = q.inFilter('user_id', userIds);
           final s = search?.replaceAll(RegExp(r'[,()%*]'), ' ').trim();
           if (s != null && s.isNotEmpty) q = q.or('title.ilike.%$s%,body.ilike.%$s%');
           final ordered = switch (sort) {

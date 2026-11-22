@@ -287,6 +287,8 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   bool _busy = false;
   String? _error;
   bool _sent = false;
+  bool _agreed = false;
+  bool _showAgreeError = false;
   Timer? _debounce;
   _NameCheck _name = _NameCheck.idle;
 
@@ -317,7 +319,9 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_form.currentState!.validate()) return;
+    final valid = _form.currentState!.validate();
+    setState(() => _showAgreeError = !_agreed);
+    if (!valid || !_agreed) return;
     if (_name == _NameCheck.taken) return;
     setState(() {
       _busy = true;
@@ -328,6 +332,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
             email: _email.text,
             password: _password.text,
             username: _username.text.trim(),
+            acceptedTerms: _agreed,
           );
       await ref.read(welcomeSeenProvider.notifier).markSeen();
       if (res.needsEmailConfirmation && mounted) setState(() => _sent = true);
@@ -401,7 +406,16 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
               validator: (v) => v != _password.text ? "Passwords don't match" : null,
               onSubmitted: (_) => _submit(),
             ),
-            const SizedBox(height: Space.xl),
+            const SizedBox(height: Space.md),
+            _TermsCheckbox(
+              value: _agreed,
+              showError: _showAgreeError && !_agreed,
+              onChanged: (v) => setState(() {
+                _agreed = v;
+                if (v) _showAgreeError = false;
+              }),
+            ),
+            const SizedBox(height: Space.lg),
             BusyButton(label: 'Create account', busy: _busy, onPressed: Env.hasBackend ? _submit : null),
             const SizedBox(height: Space.lg),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -550,5 +564,42 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
         ]),
       ),
     );
+  }
+}
+
+/// "I agree to the Terms and Privacy Policy" — required to create an account.
+class _TermsCheckbox extends StatelessWidget {
+  const _TermsCheckbox({required this.value, required this.onChanged, this.showError = false});
+  final bool value;
+  final bool showError;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mv;
+    final link = context.text.bodySmall?.copyWith(color: c.accent, fontWeight: FontWeight.w700);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        Checkbox(
+          value: value,
+          onChanged: (v) => onChanged(v ?? false),
+          activeColor: c.accent,
+          side: BorderSide(color: showError ? c.danger : c.inkMuted, width: 1.5),
+        ),
+        Expanded(
+          child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Text('I agree to the ', style: context.text.bodySmall?.copyWith(color: c.ink)),
+            InkWell(onTap: () => context.push('/legal/terms'), child: Text('Terms of Service', style: link)),
+            Text(' and ', style: context.text.bodySmall?.copyWith(color: c.ink)),
+            InkWell(onTap: () => context.push('/legal/privacy'), child: Text('Privacy Policy', style: link)),
+          ]),
+        ),
+      ]),
+      if (showError)
+        Padding(
+          padding: const EdgeInsets.only(left: 12),
+          child: Text('Please accept the terms to create an account', style: context.text.bodySmall?.copyWith(color: c.danger)),
+        ),
+    ]);
   }
 }

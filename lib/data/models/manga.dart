@@ -129,6 +129,8 @@ class Manga {
         status: j['status'] as String?,
         startYear: j['start_year'] as int?,
         averageScore: j['average_score'] as int?,
+        chapters: j['chapters'] as int?,
+        volumes: j['volumes'] as int?,
       );
 
   Map<String, dynamic> toCacheRow() => {
@@ -145,6 +147,8 @@ class Manga {
         'status': status,
         'start_year': startYear,
         'average_score': averageScore,
+        'chapters': chapters,
+        'volumes': volumes,
       };
 
   @override

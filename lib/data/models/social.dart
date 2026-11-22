@@ -107,6 +107,12 @@ class LibraryEntry {
     required this.createdAt,
     required this.updatedAt,
     this.myRating,
+    this.progressChapters,
+    this.progressVolumes,
+    this.completedAt,
+    this.seenStatus,
+    this.seenChapters,
+    this.seenVolumes,
   });
 
   final Manga manga;
@@ -115,13 +121,97 @@ class LibraryEntry {
   final DateTime updatedAt;
   final int? myRating;
 
-  LibraryEntry copyWith({LibraryStatus? status, int? myRating, bool clearRating = false}) => LibraryEntry(
-        manga: manga,
-        status: status ?? this.status,
-        createdAt: createdAt,
-        updatedAt: DateTime.now(),
-        myRating: clearRating ? null : (myRating ?? this.myRating),
+  /// Chapters / volumes the reader has got through (tracking only).
+  final int? progressChapters;
+  final int? progressVolumes;
+  final DateTime? completedAt;
+
+  /// Manga metadata as of the reader's last look, used to detect updates.
+  final String? seenStatus;
+  final int? seenChapters;
+  final int? seenVolumes;
+
+  /// 0..1 when the total chapter count is known.
+  double? get progressFraction {
+    final total = manga.chapters;
+    final done = progressChapters;
+    if (total == null || total <= 0 || done == null) return null;
+    return (done / total).clamp(0.0, 1.0);
+  }
+
+  String? get progressLabel {
+    final ch = progressChapters;
+    if (ch == null || ch == 0) return null;
+    final total = manga.chapters;
+    return total != null ? 'Ch. $ch / $total' : 'Ch. $ch';
+  }
+
+  static const select = 'status, created_at, updated_at, progress_chapters, progress_volumes, completed_at, '
+      'seen_status, seen_chapters, seen_volumes, manga:manga_cache(*)';
+
+  factory LibraryEntry.fromJson(Map<String, dynamic> r, {int? myRating}) => LibraryEntry(
+        manga: Manga.fromCache(r['manga'] as Map<String, dynamic>),
+        status: LibraryStatus.fromDb(r['status'] as String),
+        createdAt: DateTime.parse(r['created_at'] as String),
+        updatedAt: DateTime.parse(r['updated_at'] as String),
+        myRating: myRating,
+        progressChapters: r['progress_chapters'] as int?,
+        progressVolumes: r['progress_volumes'] as int?,
+        completedAt: r['completed_at'] == null ? null : DateTime.parse(r['completed_at'] as String),
+        seenStatus: r['seen_status'] as String?,
+        seenChapters: r['seen_chapters'] as int?,
+        seenVolumes: r['seen_volumes'] as int?,
       );
+
+  /// Same shape as [LibraryEntry.fromJson] reads, for the on-device cache.
+  Map<String, dynamic> toJson() => {
+        'status': status.db,
+        'created_at': createdAt.toIso8601String(),
+        'updated_at': updatedAt.toIso8601String(),
+        'progress_chapters': progressChapters,
+        'progress_volumes': progressVolumes,
+        'completed_at': completedAt?.toIso8601String(),
+        'seen_status': seenStatus,
+        'seen_chapters': seenChapters,
+        'seen_volumes': seenVolumes,
+        'my_rating': myRating,
+        'manga': manga.toCacheRow(),
+      };
+
+  LibraryEntry copyWith({
+    LibraryStatus? status,
+    int? myRating,
+    bool clearRating = false,
+    Manga? manga,
+    int? progressChapters,
+    int? progressVolumes,
+    String? seenStatus,
+    int? seenChapters,
+    int? seenVolumes,
+  }) {
+    final newStatus = status ?? this.status;
+    return LibraryEntry(
+      manga: manga ?? this.manga,
+      status: newStatus,
+      createdAt: createdAt,
+      updatedAt: DateTime.now(),
+      myRating: clearRating ? null : (myRating ?? this.myRating),
+      progressChapters: progressChapters ?? this.progressChapters,
+      progressVolumes: progressVolumes ?? this.progressVolumes,
+      completedAt: newStatus == LibraryStatus.completed ? (completedAt ?? DateTime.now()) : null,
+      seenStatus: seenStatus ?? this.seenStatus,
+      seenChapters: seenChapters ?? this.seenChapters,
+      seenVolumes: seenVolumes ?? this.seenVolumes,
+    );
+  }
+}
+
+/// A change AniList reports for a manga on the reader's shelf since they last looked.
+class LibraryUpdate {
+  const LibraryUpdate({required this.entry, required this.fresh, required this.changes});
+  final LibraryEntry entry;
+  final Manga fresh;
+  final List<String> changes;
 }
 
 class Review {

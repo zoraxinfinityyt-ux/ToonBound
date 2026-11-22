@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +17,7 @@ import '../data/repositories/auth_repository.dart';
 import '../data/repositories/community_repository.dart';
 import '../data/repositories/library_repository.dart';
 import '../data/repositories/profile_repository.dart';
+import '../data/repositories/shelf_repository.dart';
 import 'paged.dart';
 
 // -----------------------------------------------------------------------------
@@ -269,7 +271,63 @@ class LibraryNotifier extends AsyncNotifier<List<LibraryEntry>> {
   Future<List<LibraryEntry>> build() async {
     final uid = ref.watch(uidProvider);
     if (uid == null) return const [];
-    return ref.read(libraryRepoProvider).forUser(uid);
+    _uid = uid;
+    // Offline-first: show the last saved shelf instantly, then refresh.
+    final cached = await _readCache(uid);
+    if (cached != null) {
+      final gen = _mutations;
+      Future.microtask(() => _refreshFromServer(uid, gen));
+      return cached;
+    }
+    final fresh = await ref.read(libraryRepoProvider).forUser(uid);
+    _writeCache(fresh);
+    return fresh;
+  }
+
+  String? _uid;
+
+  /// Bumped on every local change, so a slow background refresh never
+  /// overwrites an edit made while it was in flight.
+  int _mutations = 0;
+
+  static String _cacheKey(String uid) => 'mv.library.$uid';
+
+  Future<List<LibraryEntry>?> _readCache(String uid) async {
+    try {
+      final raw = (await ref.read(prefsProvider.future)).getString(_cacheKey(uid));
+      if (raw == null) return null;
+      final list = (jsonDecode(raw) as List).cast<Map<String, dynamic>>();
+      return [for (final j in list) LibraryEntry.fromJson(j, myRating: j['my_rating'] as int?)];
+    } catch (_) {
+      return null; // corrupt or old format: fall back to the network
+    }
+  }
+
+  void _writeCache(List<LibraryEntry> items) {
+    final uid = _uid;
+    if (uid == null) return;
+    ref
+        .read(prefsProvider.future)
+        .then((p) => p.setString(_cacheKey(uid), jsonEncode([for (final e in items) e.toJson()])))
+        .catchError((_) => false); // storage unavailable: the cache is only a speed-up
+  }
+
+  Future<void> _refreshFromServer(String uid, int gen) async {
+    try {
+      final fresh = await ref.read(libraryRepoProvider).forUser(uid);
+      if (!ref.mounted || gen != _mutations) return;
+      state = AsyncData(fresh);
+      _writeCache(fresh);
+    } catch (_) {
+      // Offline: keep showing the cached shelf.
+    }
+  }
+
+  @override
+  set state(AsyncValue<List<LibraryEntry>> value) {
+    super.state = value;
+    final v = value.value;
+    if (v != null) _writeCache(v);
   }
 
   List<LibraryEntry> get _items => state.value ?? const [];
@@ -288,11 +346,21 @@ class LibraryNotifier extends AsyncNotifier<List<LibraryEntry>> {
 
   Future<void> setStatus(Manga manga, LibraryStatus status) async {
     final before = await _loaded();
+    _mutations++;
     final idx = before.indexWhere((e) => e.manga.id == manga.id);
     final now = DateTime.now();
     final updated = idx >= 0
-        ? before[idx].copyWith(status: status)
-        : LibraryEntry(manga: manga, status: status, createdAt: now, updatedAt: now);
+        ? before[idx].copyWith(status: status, seenStatus: manga.status, seenChapters: manga.chapters, seenVolumes: manga.volumes)
+        : LibraryEntry(
+            manga: manga,
+            status: status,
+            createdAt: now,
+            updatedAt: now,
+            completedAt: status == LibraryStatus.completed ? now : null,
+            seenStatus: manga.status,
+            seenChapters: manga.chapters,
+            seenVolumes: manga.volumes,
+          );
     state = AsyncData([updated, ...before.where((e) => e.manga.id != manga.id)]);
     try {
       await ref.read(libraryRepoProvider).setStatus(manga, status);
@@ -302,8 +370,50 @@ class LibraryNotifier extends AsyncNotifier<List<LibraryEntry>> {
     }
   }
 
+  /// Tracks how far the reader has got (no reading happens in the app).
+  Future<void> setProgress(int mangaId, {int? chapters, int? volumes}) async {
+    final before = await _loaded();
+    _mutations++;
+    state = AsyncData([
+      for (final e in before)
+        if (e.manga.id == mangaId) e.copyWith(progressChapters: chapters, progressVolumes: volumes) else e,
+    ]);
+    try {
+      await ref.read(libraryRepoProvider).setProgress(mangaId, chapters: chapters, volumes: volumes);
+    } catch (e) {
+      state = AsyncData(before);
+      rethrow;
+    }
+  }
+
+  /// Marks AniList changes as seen and refreshes cached metadata.
+  Future<void> acknowledgeUpdates(List<Manga> fresh) async {
+    if (fresh.isEmpty) return;
+    final before = await _loaded();
+    _mutations++;
+    final byId = {for (final m in fresh) m.id: m};
+    state = AsyncData([
+      for (final e in before)
+        if (byId[e.manga.id] case final m?)
+          e.copyWith(manga: m, seenStatus: m.status, seenChapters: m.chapters, seenVolumes: m.volumes)
+        else
+          e,
+    ]);
+    await ref.read(mangaCacheRepoProvider).refresh(fresh);
+    await ref.read(libraryRepoProvider).markSeen(fresh);
+  }
+
+  /// Reload after a bulk change such as an import.
+  Future<void> reload() async {
+    _mutations++;
+    final uid = _uid;
+    if (uid == null) return;
+    state = AsyncData(await ref.read(libraryRepoProvider).forUser(uid));
+  }
+
   Future<void> remove(int mangaId) async {
     final before = await _loaded();
+    _mutations++;
     state = AsyncData(before.where((e) => e.manga.id != mangaId).toList());
     try {
       await ref.read(libraryRepoProvider).remove(mangaId);
@@ -332,6 +442,47 @@ final libraryEntryProvider = Provider.family<LibraryEntry?, int>((ref, mangaId) 
     if (e.manga.id == mangaId) return e;
   }
   return null;
+});
+
+/// Changes AniList reports for manga on your shelf since you last looked:
+/// a new publication status (e.g. finished, on hiatus) or more chapters /
+/// volumes. Checked against fresh AniList data, compared with each entry's
+/// "seen" snapshot.
+final libraryUpdatesProvider = FutureProvider.autoDispose<List<LibraryUpdate>>((ref) async {
+  final entries = ref.watch(libraryProvider).value ?? const <LibraryEntry>[];
+  final tracked = entries.where((e) => e.status != LibraryStatus.dropped && e.seenStatus != null).toList();
+  if (tracked.isEmpty) return const [];
+  final anilist = ref.read(anilistProvider);
+  final fresh = <int, Manga>{};
+  for (var i = 0; i < tracked.length && i < 300; i += 50) {
+    final ids = [for (final e in tracked.skip(i).take(50)) e.manga.id];
+    for (final m in await anilist.byIds(ids)) {
+      fresh[m.id] = m;
+    }
+  }
+  final updates = <LibraryUpdate>[];
+  for (final e in tracked) {
+    final m = fresh[e.manga.id];
+    if (m == null) continue;
+    final changes = <String>[];
+    if (m.status != null && m.status != e.seenStatus) {
+      changes.add(switch (m.status) {
+        'FINISHED' => 'Series finished',
+        'HIATUS' => 'Went on hiatus',
+        'RELEASING' => e.seenStatus == 'HIATUS' ? 'Back from hiatus' : 'Now publishing',
+        'CANCELLED' => 'Cancelled',
+        _ => 'Status changed to ${Manga.statusLabelFor(m.status) ?? m.status}',
+      });
+    }
+    if (m.chapters != null && (e.seenChapters == null || m.chapters! > e.seenChapters!)) {
+      changes.add(e.seenChapters == null ? '${m.chapters} chapters total' : '+${m.chapters! - e.seenChapters!} chapters (now ${m.chapters})');
+    }
+    if (m.volumes != null && (e.seenVolumes == null || m.volumes! > e.seenVolumes!)) {
+      changes.add(e.seenVolumes == null ? '${m.volumes} volumes total' : 'New volume — now ${m.volumes}');
+    }
+    if (changes.isNotEmpty) updates.add(LibraryUpdate(entry: e, fresh: m, changes: changes));
+  }
+  return updates;
 });
 
 final userLibraryProvider = FutureProvider.autoDispose.family<List<LibraryEntry>, String>(
@@ -720,3 +871,57 @@ class NotificationsNotifier extends AsyncNotifier<List<AppNotification>> {
 
 final notificationsProvider =
     AsyncNotifierProvider<NotificationsNotifier, List<AppNotification>>(NotificationsNotifier.new);
+
+// -----------------------------------------------------------------------------
+// Custom shelves
+// -----------------------------------------------------------------------------
+
+final shelfRepoProvider = Provider((ref) => ShelfRepository(ref.watch(mangaCacheRepoProvider)));
+
+final shelvesForUserProvider = FutureProvider.autoDispose.family<List<Shelf>, String>(
+    (ref, userId) => ref.watch(shelfRepoProvider).forUser(userId));
+
+final shelfProvider = FutureProvider.autoDispose.family<Shelf, String>((ref, id) => ref.watch(shelfRepoProvider).get(id));
+
+final shelvesContainingProvider = FutureProvider.autoDispose.family<Set<String>, int>((ref, mangaId) {
+  ref.watch(uidProvider);
+  return ref.watch(shelfRepoProvider).containing(mangaId);
+});
+
+/// Re-fetch every shelf view after a change.
+void invalidateShelves(WidgetRef ref) {
+  ref.invalidate(shelvesForUserProvider);
+  ref.invalidate(shelfProvider);
+  ref.invalidate(shelvesContainingProvider);
+}
+
+// -----------------------------------------------------------------------------
+// Following feed
+// -----------------------------------------------------------------------------
+
+/// One item in the Following feed: a review or a discussion.
+class ActivityItem {
+  ActivityItem.review(Review this.review) : discussion = null, at = review.createdAt;
+  ActivityItem.discussion(Discussion this.discussion) : review = null, at = discussion.createdAt;
+  final Review? review;
+  final Discussion? discussion;
+  final DateTime at;
+}
+
+/// Latest reviews and discussions from people you follow, newest first.
+final followingFeedProvider = FutureProvider.autoDispose<List<ActivityItem>>((ref) async {
+  final uid = ref.watch(uidProvider);
+  if (uid == null) return const [];
+  final following = await ref.read(profileRepoProvider).followList(uid, followers: false);
+  if (following.isEmpty) return const [];
+  final ids = [for (final p in following) p.id];
+  final results = await Future.wait([
+    ref.read(reviewRepoProvider).list(userIds: ids, sort: ReviewSort.recent, pageSize: 30),
+    ref.read(discussionRepoProvider).list(userIds: ids, sort: DiscussionSort.latest, pageSize: 30),
+  ]);
+  final items = [
+    for (final r in results[0] as List<Review>) ActivityItem.review(r),
+    for (final d in results[1] as List<Discussion>) ActivityItem.discussion(d),
+  ]..sort((a, b) => b.at.compareTo(a.at));
+  return items;
+});

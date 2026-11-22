@@ -121,6 +121,18 @@ class SettingsScreen extends ConsumerWidget {
             subtitle: const Text('Titles, covers and details are provided by the AniList public API.'),
           ),
           ListTile(
+            leading: const Icon(Icons.description_outlined),
+            title: const Text('Terms of Service'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/legal/terms'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.privacy_tip_outlined),
+            title: const Text('Privacy Policy'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/legal/privacy'),
+          ),
+          ListTile(
             leading: Icon(Env.hasBackend ? Icons.cloud_done_outlined : Icons.cloud_off_outlined, color: Env.hasBackend ? c.success : c.gold),
             title: const Text('Community backend'),
             subtitle: Text(Env.hasBackend ? 'Connected to Supabase' : 'Not configured — browse-only mode'),

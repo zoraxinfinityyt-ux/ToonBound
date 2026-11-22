@@ -24,7 +24,7 @@ class CommunityScreen extends ConsumerStatefulWidget {
 }
 
 class _CommunityScreenState extends ConsumerState<CommunityScreen> with SingleTickerProviderStateMixin {
-  late final _tabs = TabController(length: 2, vsync: this);
+  late final _tabs = TabController(length: 3, vsync: this);
   DiscussionSort _sort = DiscussionSort.trending;
   DiscussionCategory? _category;
   ReviewSort _reviewSort = ReviewSort.recent;
@@ -67,8 +67,9 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> with SingleTi
       );
     }
     final onDiscussions = _tabs.index == 0;
+    final onReviews = _tabs.index == 1;
     return Scaffold(
-      floatingActionButton: onDiscussions
+      floatingActionButton: !onReviews
           ? FloatingActionButton.extended(
               onPressed: _compose,
               backgroundColor: c.accent,
@@ -111,7 +112,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> with SingleTi
                 controller: _tabs,
                 isScrollable: true,
                 padding: const EdgeInsets.symmetric(horizontal: Space.sm),
-                tabs: const [Tab(text: 'Discussions'), Tab(text: 'Reviews')],
+                tabs: const [Tab(text: 'Discussions'), Tab(text: 'Reviews'), Tab(text: 'Following')],
               ),
             ),
           ),
@@ -193,7 +194,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> with SingleTi
                 ),
               ),
             ),
-          ] else
+          ] else if (onReviews)
             SliverToBoxAdapter(
               child: MaxWidth(
                 child: SizedBox(
@@ -224,6 +225,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> with SingleTi
             args: (mangaId: null, userId: null, sort: _reviewSort),
             emptyMessage: 'No one has reviewed anything yet. Your take could be the first.',
           ),
+          const FollowingFeedList(),
         ]),
       ),
     );
@@ -267,6 +269,54 @@ class DiscussionFeedList extends ConsumerWidget {
           },
         ),
       ),
+    );
+  }
+}
+
+/// Reviews and discussions from the people you follow.
+class FollowingFeedList extends ConsumerWidget {
+  const FollowingFeedList({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(uidProvider) == null) {
+      return EmptyState(
+        glyph: '友',
+        title: 'Follow readers you like',
+        message: 'Sign in and follow people to see their reviews and threads here.',
+        actionLabel: 'Sign in',
+        onAction: () => requireAuth(context, ref, reason: 'to follow readers'),
+      );
+    }
+    final feed = ref.watch(followingFeedProvider);
+    return feed.when(
+      loading: () => const ListSkeleton(count: 4, height: 150),
+      error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(followingFeedProvider)),
+      data: (items) => items.isEmpty
+          ? EmptyState(
+              glyph: '友',
+              title: 'Nothing here yet',
+              message: "When readers you follow post reviews or start threads, they'll show up here. Find people in the Discussions and Reviews tabs, then tap Follow on their profile.",
+              actionLabel: 'Find readers',
+              onAction: () => Routes.search(context),
+            )
+          : RefreshIndicator(
+              onRefresh: () => ref.refresh(followingFeedProvider.future),
+              child: ListView.separated(
+                padding: const EdgeInsets.fromLTRB(Space.gutter, Space.md, Space.gutter, 96),
+                itemCount: items.length,
+                separatorBuilder: (_, _) => const SizedBox(height: Space.md),
+                itemBuilder: (_, i) {
+                  final it = items[i];
+                  return MaxWidth(
+                    max: 820,
+                    child: it.review != null
+                        ? ReviewCard(review: it.review!, showManga: true)
+                        : DiscussionCard(discussion: it.discussion!),
+                  );
+                },
+              ),
+            ),
     );
   }
 }

@@ -341,3 +341,83 @@ class LibraryButton extends ConsumerWidget {
     return expanded ? SizedBox(width: double.infinity, child: button) : button;
   }
 }
+
+/// Chapter / volume counter: − value + with an optional "of N" and bar.
+class ProgressStepper extends StatefulWidget {
+  const ProgressStepper({super.key, required this.label, required this.value, required this.onChanged, this.total});
+  final String label;
+  final int value;
+  final int? total;
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<ProgressStepper> createState() => _ProgressStepperState();
+}
+
+class _ProgressStepperState extends State<ProgressStepper> {
+  Future<void> _edit() async {
+    final ctrl = TextEditingController(text: '${widget.value}');
+    final v = await showDialog<int>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('${widget.label} read'),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(suffixText: widget.total != null ? 'of ${widget.total}' : null),
+          onSubmitted: (s) => Navigator.pop(ctx, int.tryParse(s.trim())),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, int.tryParse(ctrl.text.trim())), child: const Text('Save')),
+        ],
+      ),
+    );
+    if (v != null && v >= 0) widget.onChanged(widget.total != null ? v.clamp(0, widget.total!) : v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mv;
+    final total = widget.total;
+    final atMax = total != null && widget.value >= total;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Expanded(child: Text(widget.label, style: context.text.labelMedium)),
+        IconButton.outlined(
+          tooltip: 'One less',
+          visualDensity: VisualDensity.compact,
+          onPressed: widget.value > 0 ? () => widget.onChanged(widget.value - 1) : null,
+          icon: const Icon(Icons.remove, size: 18),
+        ),
+        InkWell(
+          onTap: _edit,
+          borderRadius: Radii.r4,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Text(
+              total != null ? '${widget.value} / $total' : '${widget.value}',
+              style: context.text.titleMedium?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+            ),
+          ),
+        ),
+        IconButton.filled(
+          tooltip: 'One more',
+          visualDensity: VisualDensity.compact,
+          style: IconButton.styleFrom(backgroundColor: c.accent, foregroundColor: c.onAccent),
+          onPressed: atMax ? null : () => widget.onChanged(widget.value + 1),
+          icon: const Icon(Icons.add, size: 18),
+        ),
+      ]),
+      if (total != null && total > 0)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: ClipRRect(
+            borderRadius: Radii.r4,
+            child: LinearProgressIndicator(value: (widget.value / total).clamp(0.0, 1.0), minHeight: 5),
+          ),
+        ),
+    ]);
+  }
+}

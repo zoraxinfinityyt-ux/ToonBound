@@ -402,12 +402,37 @@ class _ContinueLibrary extends ConsumerWidget {
                         Row(children: [
                           Icon(e.status.icon, size: 14, color: e.status.color(c)),
                           const SizedBox(width: 4),
-                          Text(e.status.label, style: context.text.labelSmall?.copyWith(color: e.status.color(c))),
+                          Flexible(
+                            child: Text(e.progressLabel ?? e.status.label,
+                                maxLines: 1, overflow: TextOverflow.ellipsis,
+                                style: context.text.labelSmall?.copyWith(color: e.status.color(c))),
+                          ),
                         ]),
-                        const SizedBox(height: 2),
-                        Text('Updated ${ago(e.updatedAt)}', style: context.text.labelSmall?.copyWith(color: c.inkFaint)),
+                        const SizedBox(height: 4),
+                        if (e.progressFraction != null)
+                          ClipRRect(
+                            borderRadius: Radii.r4,
+                            child: LinearProgressIndicator(value: e.progressFraction, minHeight: 4),
+                          )
+                        else
+                          Text('Updated ${ago(e.updatedAt)}', style: context.text.labelSmall?.copyWith(color: c.inkFaint)),
                       ]),
                     ),
+                    if (e.status == LibraryStatus.reading)
+                      IconButton(
+                        tooltip: 'Read one more chapter',
+                        onPressed: () async {
+                          final next = (e.progressChapters ?? 0) + 1;
+                          if (e.manga.chapters != null && next > e.manga.chapters!) return;
+                          try {
+                            await ref.read(libraryProvider.notifier).setProgress(e.manga.id, chapters: next);
+                            if (context.mounted) showSnack(context, '${e.manga.displayTitle}: chapter $next');
+                          } catch (err) {
+                            if (context.mounted) showError(context, err);
+                          }
+                        },
+                        icon: Text('+1', style: context.text.titleSmall?.copyWith(color: c.accent)),
+                      ),
                   ]),
                 ),
               );

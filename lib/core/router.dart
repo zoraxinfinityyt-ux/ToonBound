@@ -21,11 +21,15 @@ import '../features/profile/follows_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/profile/settings_screen.dart';
 import '../features/profile/account_screens.dart';
+import '../features/legal/legal_screens.dart';
+import '../features/library/import_screen.dart';
+import '../features/shelves/shelves_screens.dart';
+import '../features/library/wrapped_screen.dart';
 import '../features/reviews/review_screens.dart';
 import '../features/shell/app_shell.dart';
 import '../state/providers.dart';
 
-const _protected = ['/write-review', '/new-discussion', '/notifications', '/settings/profile', '/settings/blocked', '/onboarding'];
+const _protected = ['/write-review', '/new-discussion', '/notifications', '/settings/profile', '/settings/blocked', '/import', '/shelves', '/wrapped', '/onboarding'];
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier(0);
@@ -47,7 +51,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (s.recovering && loc != '/auth/reset') return '/auth/reset';
 
       // Pages that must open directly, even on a first visit (the deletion page is linked from Google Play).
-      final isAuthPage = loc.startsWith('/auth') || loc == '/welcome' || loc == '/account/delete';
+      final isAuthPage = loc.startsWith('/auth') || loc.startsWith('/legal') || loc == '/welcome' || loc == '/account/delete';
       if (s.phase == SessionPhase.guest) {
         if (!ref.read(welcomeSeenProvider) && !isAuthPage) return '/welcome';
         final needsAuth = _protected.any(loc.startsWith) || loc.endsWith('/edit');
@@ -141,8 +145,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(path: '/settings/profile', builder: (_, _) => const EditProfileScreen()),
       GoRoute(path: '/settings/blocked', builder: (_, _) => const BlockedUsersScreen()),
+      GoRoute(path: '/import', builder: (_, _) => const ImportScreen()),
+      GoRoute(path: '/shelves', builder: (_, _) => const ShelvesScreen()),
+      GoRoute(path: '/wrapped', builder: (_, _) => const WrappedScreen()),
+      GoRoute(path: '/shelf/:id', builder: (_, s) => ShelfScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/u/:username/shelves', builder: (_, s) => ShelvesScreen(username: s.pathParameters['username'])),
       // Public on purpose: linked from the Play Store listing as the account-deletion page.
       GoRoute(path: '/account/delete', builder: (_, _) => const DeleteAccountScreen()),
+      GoRoute(path: '/legal/terms', builder: (_, _) => const TermsScreen()),
+      GoRoute(path: '/legal/privacy', builder: (_, _) => const PrivacyPolicyScreen()),
     ],
   );
 });

@@ -176,6 +176,62 @@ $_card''';
     return [for (final id in ids) ?found[id]];
   }
 
+  /// A public AniList user's manga list, for importing.
+  Future<List<ImportItem>> userMangaList(String userName) async {
+    const q = '''
+query (\$name: String) {
+  MediaListCollection(userName: \$name, type: MANGA) {
+    lists { entries { status progress progressVolumes score(format: POINT_10) media { ...card } } }
+  }
+}
+$_card''';
+    Map<String, dynamic> data;
+    try {
+      data = await _run(q, {'name': userName.trim()}, ttl: const Duration(minutes: 2));
+    } on AppException catch (e) {
+      if (e.kind == AppErrorKind.notFound) {
+        throw const AppException("We couldn't find that AniList user, or their list is private.", kind: AppErrorKind.notFound);
+      }
+      rethrow;
+    }
+    final lists = (data['MediaListCollection']?['lists'] as List?) ?? const [];
+    final out = <int, ImportItem>{};
+    for (final l in lists) {
+      for (final e in (l['entries'] as List? ?? const [])) {
+        final media = e['media'];
+        if (media == null || media['isAdult'] == true) continue;
+        final m = Manga.fromAniList(media as Map<String, dynamic>);
+        out[m.id] = ImportItem(
+          manga: m,
+          sourceStatus: e['status'] as String? ?? 'PLANNING',
+          chapters: e['progress'] as int?,
+          volumes: e['progressVolumes'] as int?,
+          score: (e['score'] as num?)?.round(),
+        );
+      }
+    }
+    return out.values.toList();
+  }
+
+  /// AniList entries for MyAnimeList ids (batches of 50).
+  Future<Map<int, Manga>> byMalIds(List<int> malIds) async {
+    const q = '''
+query (\$ids: [Int]) {
+  Page(perPage: 50) { media(idMal_in: \$ids, type: MANGA) { idMal ...card } }
+}
+$_card''';
+    final result = <int, Manga>{};
+    for (var i = 0; i < malIds.length; i += 50) {
+      final chunk = malIds.sublist(i, (i + 50).clamp(0, malIds.length));
+      final data = await _run(q, {'ids': chunk}, ttl: const Duration(hours: 1));
+      for (final m in ((data['Page']?['media'] as List?) ?? const [])) {
+        if (m['isAdult'] == true || m['idMal'] == null) continue;
+        result[m['idMal'] as int] = Manga.fromAniList(m as Map<String, dynamic>);
+      }
+    }
+    return result;
+  }
+
   /// Data-driven discovery shelves, one round-trip.
   Future<Map<DiscoveryCollection, List<Manga>>> collections() async {
     final buf = StringBuffer('query {\n');
@@ -395,6 +451,20 @@ class HomeFeed {
   final List<Manga> trending;
   final List<Manga> popular;
   final List<Manga> fresh;
+}
+
+/// One entry from an external list (AniList or MyAnimeList) before import.
+class ImportItem {
+  const ImportItem({required this.manga, required this.sourceStatus, this.chapters, this.volumes, this.score});
+  final Manga manga;
+
+  /// The source's own status label (e.g. CURRENT, Plan to Read).
+  final String sourceStatus;
+  final int? chapters;
+  final int? volumes;
+
+  /// 1-10, or null/0 when unscored.
+  final int? score;
 }
 
 class StaffResult {

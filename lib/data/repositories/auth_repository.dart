@@ -17,7 +17,7 @@ class AuthRepository {
         return res == true;
       });
 
-  Future<SignUpResult> signUp({required String email, required String password, required String username}) =>
+  Future<SignUpResult> signUp({required String email, required String password, required String username, bool acceptedTerms = false}) =>
       guard(() async {
         if (!await usernameAvailable(username)) {
           throw const AppException('That username is already taken.', kind: AppErrorKind.auth);
@@ -25,7 +25,7 @@ class AuthRepository {
         final res = await sb.auth.signUp(
           email: email.trim(),
           password: password,
-          data: {'username': username, 'display_name': username},
+          data: {'username': username, 'display_name': username, 'accepted_terms': acceptedTerms},
           emailRedirectTo: Env.authRedirect,
         );
         // Supabase returns a user with no identities when the email already exists.

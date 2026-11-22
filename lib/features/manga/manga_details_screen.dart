@@ -8,6 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/anilist/manga_query.dart';
 import '../../data/models/manga.dart';
+import '../../data/models/social.dart';
 import '../../data/repositories/community_repository.dart';
 import '../../state/providers.dart';
 import '../../widgets/community_widgets.dart';
@@ -15,6 +16,7 @@ import '../../widgets/manga_widgets.dart';
 import '../../widgets/primitives.dart';
 import '../../widgets/sheets.dart';
 import '../../widgets/states.dart';
+import '../shelves/shelves_screens.dart';
 
 class MangaDetailsScreen extends ConsumerWidget {
   const MangaDetailsScreen({super.key, required this.id, this.initial});
@@ -197,6 +199,7 @@ class _Body extends ConsumerWidget {
     final wide = Breakpoints.isDesktop(context);
     final main = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _Actions(manga: m),
+      _ProgressPanel(manga: m),
       _MyRating(manga: m),
       if (details.description != null) _Synopsis(text: details.description!),
       _Genres(details: details),
@@ -234,7 +237,17 @@ class _Actions extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.gutter, Space.lg, Space.gutter, 0),
       child: Column(children: [
-        LibraryButton(manga: manga, expanded: true),
+        Row(children: [
+          Expanded(child: LibraryButton(manga: manga, expanded: true)),
+          const SizedBox(width: Space.sm),
+          SizedBox(
+            height: 48,
+            child: OutlinedButton(
+              onPressed: () => showAddToShelfSheet(context, ref, manga),
+              child: const Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.bookmark_add_outlined, size: 18), SizedBox(width: 6), Text('Shelf')]),
+            ),
+          ),
+        ]),
         const SizedBox(height: Space.sm),
         Row(children: [
           Expanded(
@@ -543,5 +556,60 @@ class _DiscussionsSection extends ConsumerWidget {
           ]),
         ),
     ]);
+  }
+}
+
+/// Reading progress for manga on your shelf (tracking only — no reading in-app).
+class _ProgressPanel extends ConsumerWidget {
+  const _ProgressPanel({required this.manga});
+  final Manga manga;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final entry = ref.watch(libraryEntryProvider(manga.id));
+    if (entry == null) return const SizedBox.shrink();
+    final lib = ref.read(libraryProvider.notifier);
+
+    Future<void> save({int? chapters, int? volumes}) async {
+      try {
+        await lib.setProgress(manga.id, chapters: chapters, volumes: volumes);
+        final total = manga.chapters;
+        if (chapters != null && total != null && chapters >= total && entry.status != LibraryStatus.completed && context.mounted) {
+          showSnack(context, "That's the last chapter!", actionLabel: 'Mark completed',
+              onAction: () => lib.setStatus(manga, LibraryStatus.completed));
+        }
+      } catch (e) {
+        if (context.mounted) showError(context, e);
+      }
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Space.gutter, Space.lg, Space.gutter, 0),
+      child: Panel(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Text('Your progress', style: context.text.titleMedium),
+            const Spacer(),
+            Text('Tracking only', style: context.text.labelSmall?.copyWith(color: context.mv.inkFaint)),
+          ]),
+          const SizedBox(height: Space.md),
+          ProgressStepper(
+            label: 'Chapters',
+            value: entry.progressChapters ?? 0,
+            total: manga.chapters,
+            onChanged: (v) => save(chapters: v),
+          ),
+          if (manga.volumes != null || (entry.progressVolumes ?? 0) > 0) ...[
+            const SizedBox(height: Space.md),
+            ProgressStepper(
+              label: 'Volumes',
+              value: entry.progressVolumes ?? 0,
+              total: manga.volumes,
+              onChanged: (v) => save(volumes: v),
+            ),
+          ],
+        ]),
+      ),
+    );
   }
 }

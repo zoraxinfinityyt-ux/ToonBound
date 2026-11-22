@@ -16,6 +16,12 @@ class Env {
     defaultValue: 'io.toonbound.app://auth-callback',
   );
 
+  /// Optional: contact address shown in the Privacy Policy and Terms.
+  static const supportEmail = String.fromEnvironment('SUPPORT_EMAIL');
+
+  /// Optional: Sentry DSN. Crash reporting is off when empty.
+  static const sentryDsn = String.fromEnvironment('SENTRY_DSN');
+
   /// Optional: where the web build is hosted, used for share links from mobile.
   static const publicWebUrl = String.fromEnvironment('PUBLIC_WEB_URL');
 

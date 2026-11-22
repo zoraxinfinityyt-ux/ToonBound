@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/env.dart';
@@ -18,6 +19,7 @@ import '../../widgets/states.dart';
 import '../community/community_screen.dart';
 import '../library/library_screen.dart';
 import '../reviews/review_screens.dart';
+import '../shelves/shelves_screens.dart';
 
 class MyProfileScreen extends ConsumerWidget {
   const MyProfileScreen({super.key});
@@ -330,6 +332,7 @@ class _Overview extends ConsumerWidget {
               data: (list) => MangaRail(items: list, itemWidth: 110, heroPrefix: 'fav'),
             ),
           ],
+          _ProfileShelves(profile: profile),
           if (profile.favoriteGenres.isEmpty && profile.favoriteManga.isEmpty)
             Padding(
               padding: const EdgeInsets.all(Space.gutter),
@@ -467,5 +470,50 @@ class _ProfileLibraryState extends ConsumerState<_ProfileLibrary> {
         ]);
       },
     );
+  }
+}
+
+/// Public shelves on a profile (all shelves on your own).
+class _ProfileShelves extends ConsumerWidget {
+  const _ProfileShelves({required this.profile});
+  final Profile profile;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final shelves = ref.watch(shelvesForUserProvider(profile.id)).value ?? const [];
+    if (shelves.isEmpty) return const SizedBox.shrink();
+    final isMe = ref.watch(uidProvider) == profile.id;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      SectionHeader(
+        kicker: 'Shelves',
+        jp: '棚',
+        title: isMe ? 'My shelves' : 'Shelves',
+        onSeeAll: () => context.push(isMe ? '/shelves' : '/u/${profile.username}/shelves'),
+      ),
+      SizedBox(
+        height: 190,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+          itemCount: shelves.length,
+          separatorBuilder: (_, _) => const SizedBox(width: Space.lg),
+          itemBuilder: (_, i) {
+            final s = shelves[i];
+            return InkWell(
+              onTap: () => context.push('/shelf/${s.id}'),
+              child: SizedBox(
+                width: 130,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  ShelfCoverStack(shelf: s, width: 130),
+                  const SizedBox(height: 8),
+                  Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.titleSmall),
+                  Text('${s.items.length} manga', style: context.text.labelSmall),
+                ]),
+              ),
+            );
+          },
+        ),
+      ),
+    ]);
   }
 }
