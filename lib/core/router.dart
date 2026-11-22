@@ -23,13 +23,14 @@ import '../features/profile/settings_screen.dart';
 import '../features/profile/account_screens.dart';
 import '../features/legal/legal_screens.dart';
 import '../features/library/import_screen.dart';
+import '../features/moderation/moderation_screen.dart';
 import '../features/shelves/shelves_screens.dart';
 import '../features/library/wrapped_screen.dart';
 import '../features/reviews/review_screens.dart';
 import '../features/shell/app_shell.dart';
 import '../state/providers.dart';
 
-const _protected = ['/write-review', '/new-discussion', '/notifications', '/settings/profile', '/settings/blocked', '/import', '/shelves', '/wrapped', '/onboarding'];
+const _protected = ['/write-review', '/new-discussion', '/notifications', '/settings/profile', '/settings/blocked', '/moderation', '/import', '/shelves', '/wrapped', '/onboarding'];
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier(0);
@@ -151,6 +152,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/shelf/:id', builder: (_, s) => ShelfScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/u/:username/shelves', builder: (_, s) => ShelvesScreen(username: s.pathParameters['username'])),
       // Public on purpose: linked from the Play Store listing as the account-deletion page.
+      GoRoute(path: '/moderation', builder: (_, _) => const ModerationScreen()),
       GoRoute(path: '/account/delete', builder: (_, _) => const DeleteAccountScreen()),
       GoRoute(path: '/legal/terms', builder: (_, _) => const TermsScreen()),
       GoRoute(path: '/legal/privacy', builder: (_, _) => const PrivacyPolicyScreen()),

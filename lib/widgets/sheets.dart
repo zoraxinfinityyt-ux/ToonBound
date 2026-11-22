@@ -315,13 +315,18 @@ class RatingMeter extends StatelessWidget {
               button: true,
               label: 'Rate $i out of 10',
               selected: value == i,
+              excludeSemantics: true,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () {
                   HapticFeedback.selectionClick();
                   onChanged(i);
                 },
-                child: AnimatedContainer(
+                // The touch area is at least 48 dp tall; the visible bar keeps its staircase height.
+                child: Container(
+                  height: height < 48 ? 48 : height,
+                  alignment: Alignment.bottomCenter,
+                  child: AnimatedContainer(
                   duration: Motion.fast,
                   curve: Motion.curve,
                   height: height * (0.55 + i * 0.045),
@@ -337,6 +342,7 @@ class RatingMeter extends StatelessWidget {
                         color: value != null && i <= value! ? _onSegment(_segment(c, i)) : c.inkFaint,
                         fontWeight: FontWeight.w900,
                       )),
+                  ),
                 ),
               ),
             ),

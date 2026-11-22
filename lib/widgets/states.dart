@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/l10n.dart';
+
 import '../core/errors.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/tokens.dart';
@@ -185,18 +187,18 @@ class ErrorState extends StatelessWidget {
   Widget build(BuildContext context) {
     final e = AppException.from(error);
     final (title, icon) = switch (e.kind) {
-      AppErrorKind.network => ("You're offline", Icons.wifi_off_rounded),
+      AppErrorKind.network => (tr.offlineTitle, Icons.wifi_off_rounded),
       AppErrorKind.notConfigured => ('Backend not connected', Icons.cloud_off_outlined),
-      AppErrorKind.notFound => ('Not found', Icons.search_off_rounded),
+      AppErrorKind.notFound => (tr.notFound, Icons.search_off_rounded),
       AppErrorKind.rateLimited => ('Taking a breather', Icons.hourglass_bottom_rounded),
-      _ => ('Something went wrong', Icons.error_outline_rounded),
+      _ => (tr.somethingWentWrong, Icons.error_outline_rounded),
     };
     return EmptyState(
       title: title,
       message: e.message,
       icon: icon,
       compact: compact,
-      actionLabel: onRetry != null && e.kind != AppErrorKind.notConfigured && e.kind != AppErrorKind.notFound ? 'Try again' : null,
+      actionLabel: onRetry != null && e.kind != AppErrorKind.notConfigured && e.kind != AppErrorKind.notFound ? tr.tryAgain : null,
       onAction: onRetry,
     );
   }
@@ -219,7 +221,7 @@ class InlineError extends StatelessWidget {
           Icon(AppException.from(error).isOffline ? Icons.wifi_off_rounded : Icons.error_outline, color: c.inkMuted, size: 20),
           const SizedBox(width: Space.md),
           Expanded(child: Text(AppException.from(error).message, style: context.text.bodySmall)),
-          if (onRetry != null) TextButton(onPressed: onRetry, child: const Text('Retry')),
+          if (onRetry != null) TextButton(onPressed: onRetry, child: Text(tr.retry)),
         ]),
       ),
     );

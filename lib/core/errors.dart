@@ -62,6 +62,9 @@ class AppException implements Exception {
       if (e.message.contains('reviews')) return "You've already reviewed this manga — edit your existing review instead.";
       return 'That already exists.';
     }
+    if (e.code == 'P0403' || e.message.contains('SUSPENDED')) {
+      return 'Your account is suspended from posting. Contact support if you think this is a mistake.';
+    }
     if (e.code == 'P0429' || e.message.contains('RATE_LIMITED')) {
       return 'You are posting too quickly. Please wait a moment.';
     }

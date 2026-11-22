@@ -9,6 +9,7 @@ import '../../widgets/community_widgets.dart';
 import '../../widgets/primitives.dart';
 import '../../widgets/sheets.dart';
 import '../../widgets/states.dart';
+import '../../widgets/rich_post_text.dart';
 
 class NotificationsScreen extends ConsumerWidget {
   const NotificationsScreen({super.key});
@@ -84,13 +85,14 @@ class _NotificationTile extends ConsumerWidget {
         NotificationType.reviewLike || NotificationType.discussionLike || NotificationType.replyLike => Icons.favorite_rounded,
         NotificationType.discussionReply || NotificationType.replyReply => Icons.chat_bubble_rounded,
         NotificationType.follow => Icons.person_add_alt_1_rounded,
+        NotificationType.mention => Icons.alternate_email_rounded,
       };
 
   void _open(BuildContext context) {
     switch (item.type) {
       case NotificationType.reviewLike:
         if (item.entityId != null) Routes.review(context, item.entityId!);
-      case NotificationType.discussionLike || NotificationType.discussionReply || NotificationType.replyReply || NotificationType.replyLike:
+      case NotificationType.discussionLike || NotificationType.discussionReply || NotificationType.replyReply || NotificationType.replyLike || NotificationType.mention:
         if (item.entityId != null) Routes.discussion(context, item.entityId!);
       case NotificationType.follow:
         if (item.actor != null) Routes.user(context, item.actor!.username);
@@ -135,7 +137,7 @@ class _NotificationTile extends ConsumerWidget {
                 if (item.preview?.isNotEmpty ?? false)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Text('"${item.preview}"', maxLines: 2, overflow: TextOverflow.ellipsis, style: context.text.bodySmall),
+                    child: Text('"${stripPostMarkup(item.preview!)}"', maxLines: 2, overflow: TextOverflow.ellipsis, style: context.text.bodySmall),
                   ),
                 const SizedBox(height: 4),
                 Text(ago(item.createdAt), style: context.text.labelSmall?.copyWith(color: c.inkFaint)),

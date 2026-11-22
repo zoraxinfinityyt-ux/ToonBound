@@ -8,11 +8,13 @@
 library;
 
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:toonbound/core/env.dart';
 import 'package:toonbound/core/errors.dart';
+import 'package:toonbound/data/badges.dart';
 import 'package:toonbound/data/models/manga.dart';
 import 'package:toonbound/data/models/social.dart';
 import 'package:toonbound/data/repositories/community_repository.dart';
@@ -74,6 +76,9 @@ void main() {
     await db.from('ratings').delete().eq('user_id', uid);
     await db.from('library_entries').delete().eq('user_id', uid);
     await db.from('notifications').delete().eq('recipient_id', uid);
+    await db.from('shelves').delete().eq('user_id', uid);
+    final files = await db.storage.from('post-images').list(path: uid);
+    if (files.isNotEmpty) await db.storage.from('post-images').remove([for (final f in files) '$uid/${f.name}']);
   }
 
   setUpAll(() async {
@@ -374,6 +379,64 @@ void main() {
     expect(c.read(isBlockedProvider(uid1)), isFalse);
     expect((await discussions.get(created['discussion']!)).id, created['discussion']);
     expect((await reviews.list(mangaId: berserk.id)).single.userId, uid1);
+  }, skip: !enabled);
+
+  test('12c. mentions notify, post images upload and clean up, shelves and badges work', () async {
+    final db = Supabase.instance.client;
+    // user 2 posts a thread with an image that mentions user 1
+    await signInAs(_email2, _pass2);
+    final discussions = c.read(discussionRepoProvider);
+    // 1x1 transparent PNG
+    final png = Uint8List.fromList(const [
+      137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0, 31, 21, 196, 137, 0, 0, 0, 13,
+      73, 68, 65, 84, 120, 156, 99, 248, 15, 4, 0, 9, 251, 3, 253, 227, 85, 242, 156, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130,
+    ]);
+    await expectLater(discussions.uploadPostImage(png, 'exe'), throwsA(isA<AppException>()));
+    final url = await discussions.uploadPostImage(png, 'png');
+    expect(url, contains('/post-images/$uid2/'));
+    final d = await discussions.create(
+      title: 'Mention test thread',
+      body: 'Hey @mv_tester_one what did you think of **this** ||ending||?',
+      category: DiscussionCategory.general,
+      tags: const [],
+      spoiler: false,
+      imageUrls: [url],
+    );
+    expect(d.imageUrls, [url]);
+    expect((await db.storage.from('post-images').list(path: uid2)).length, 1);
+
+    // user 1 got a mention notification; badge stats are aggregate numbers
+    await signInAs(_email1, _pass1);
+    final notes = await c.read(notificationRepoProvider).list();
+    expect(notes.where((n) => n.type == NotificationType.mention && n.actor?.username == 'mv_tester_two'), hasLength(1));
+    final stats = await BadgeStats.fetch(uid1);
+    expect(stats, isNotNull);
+    expect(stats!.reviews, 1);
+    expect(stats.libraryTotal, greaterThanOrEqualTo(1));
+    expect(evaluateBadges(stats).firstWhere((b) => b.def.id == 'critic').earned, isTrue);
+
+    // shelves: create, add, reorder, read back publicly as user 2
+    final shelves = c.read(shelfRepoProvider);
+    final s = await shelves.create(name: 'Test shelf', description: 'live test');
+    await shelves.add(s.id, berserk);
+    await shelves.add(s.id, onePiece);
+    await shelves.reorder(s.id, [onePiece.id, berserk.id]);
+    expect((await shelves.get(s.id)).items.map((m) => m.id), [onePiece.id, berserk.id]);
+    expect(await shelves.containing(berserk.id), contains(s.id));
+
+    // non-moderators can't reach the moderation RPCs
+    await expectLater(db.rpc('moderation_queue'), throwsA(isA<PostgrestException>()));
+    await expectLater(
+        db.rpc('moderate', params: {'p_type': 'discussion', 'p_id': d.id, 'p_action': 'remove'}), throwsA(isA<PostgrestException>()));
+
+    await signInAs(_email2, _pass2);
+    expect((await shelves.forUser(uid1)).single.items, hasLength(2));
+    // deleting the thread removes its image from Storage
+    await discussions.delete(d.id, imageUrls: d.imageUrls);
+    expect(await db.storage.from('post-images').list(path: uid2), isEmpty);
+
+    await signInAs(_email1, _pass1);
+    await shelves.delete(s.id);
   }, skip: !enabled);
 
   test('13. cleanup: owners delete their content; counters stay consistent', () async {

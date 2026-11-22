@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/env.dart';
+import '../../core/l10n.dart';
 import '../../core/errors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.dart';
@@ -227,7 +228,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final c = context.mv;
     return AuthScaffold(
       kicker: 'おかえり · Welcome back',
-      title: 'Log in',
+      title: tr.logIn,
       subtitle: 'Pick up where your library left off.',
       child: AutofillGroup(
         child: Form(
@@ -240,7 +241,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               autofillHints: const [AutofillHints.email],
               validator: Validators.email,
               textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.alternate_email)),
+              decoration: InputDecoration(labelText: tr.email, prefixIcon: const Icon(Icons.alternate_email)),
             ),
             const SizedBox(height: Space.md),
             PasswordField(
@@ -251,14 +252,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
             Align(
               alignment: Alignment.centerRight,
-              child: TextButton(onPressed: () => context.push('/auth/forgot'), child: const Text('Forgot password?')),
+              child: TextButton(onPressed: () => context.push('/auth/forgot'), child: Text(tr.forgotPassword)),
             ),
             const SizedBox(height: Space.sm),
-            BusyButton(label: 'Log in', busy: _busy, onPressed: Env.hasBackend ? _submit : null),
+            BusyButton(label: tr.logIn, busy: _busy, onPressed: Env.hasBackend ? _submit : null),
             const SizedBox(height: Space.lg),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text('New to ToonBound?', style: context.text.bodyMedium?.copyWith(color: c.inkMuted)),
-              TextButton(onPressed: () => context.pushReplacement('/auth/signup'), child: const Text('Create an account')),
+              Text(tr.newHere, style: context.text.bodyMedium?.copyWith(color: c.inkMuted)),
+              TextButton(onPressed: () => context.pushReplacement('/auth/signup'), child: Text(tr.createAccount)),
             ]),
           ]),
         ),
@@ -354,7 +355,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         child: Column(children: [
           SizedBox(
             width: double.infinity,
-            child: OutlinedButton(onPressed: () => context.pushReplacement('/auth/login'), child: const Text('Back to log in')),
+            child: OutlinedButton(onPressed: () => context.pushReplacement('/auth/login'), child: Text(tr.backToLogin)),
           ),
         ]),
       );
@@ -367,7 +368,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     };
     return AuthScaffold(
       kicker: 'はじめまして · Join',
-      title: 'Create account',
+      title: tr.createAccount,
       subtitle: 'Your library, your ratings, your manga identity.',
       child: AutofillGroup(
         child: Form(
@@ -381,7 +382,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
               validator: (v) => Validators.usernameRule(v) ?? (_name == _NameCheck.taken ? 'That username is taken' : null),
               textInputAction: TextInputAction.next,
               decoration: InputDecoration(
-                labelText: 'Username',
+                labelText: tr.username,
                 prefixIcon: const Icon(Icons.alternate_email),
                 suffixIcon: nameSuffix,
                 helperText: _name == _NameCheck.taken ? null : 'Shown on your profile as @username',
@@ -395,7 +396,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
               autofillHints: const [AutofillHints.email],
               validator: Validators.email,
               textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.mail_outline)),
+              decoration: InputDecoration(labelText: tr.email, prefixIcon: const Icon(Icons.mail_outline)),
             ),
             const SizedBox(height: Space.md),
             PasswordField(controller: _password, validator: Validators.password, autofill: const [AutofillHints.newPassword]),
@@ -416,11 +417,11 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
               }),
             ),
             const SizedBox(height: Space.lg),
-            BusyButton(label: 'Create account', busy: _busy, onPressed: Env.hasBackend ? _submit : null),
+            BusyButton(label: tr.createAccount, busy: _busy, onPressed: Env.hasBackend ? _submit : null),
             const SizedBox(height: Space.lg),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text('Already a member?', style: context.text.bodyMedium?.copyWith(color: c.inkMuted)),
-              TextButton(onPressed: () => context.pushReplacement('/auth/login'), child: const Text('Log in')),
+              Text(tr.alreadyMember, style: context.text.bodyMedium?.copyWith(color: c.inkMuted)),
+              TextButton(onPressed: () => context.pushReplacement('/auth/login'), child: Text(tr.logIn)),
             ]),
           ]),
         ),
@@ -478,7 +479,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       child: _sent
           ? SizedBox(
               width: double.infinity,
-              child: OutlinedButton(onPressed: () => context.pop(), child: const Text('Back to log in')),
+              child: OutlinedButton(onPressed: () => context.pop(), child: Text(tr.backToLogin)),
             )
           : Form(
               key: _form,
@@ -489,7 +490,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                   keyboardType: TextInputType.emailAddress,
                   validator: Validators.email,
                   onFieldSubmitted: (_) => _submit(),
-                  decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.mail_outline)),
+                  decoration: InputDecoration(labelText: tr.email, prefixIcon: const Icon(Icons.mail_outline)),
                 ),
                 const SizedBox(height: Space.xl),
                 BusyButton(label: 'Send reset link', busy: _busy, onPressed: Env.hasBackend ? _submit : null),
@@ -588,17 +589,18 @@ class _TermsCheckbox extends StatelessWidget {
         ),
         Expanded(
           child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
-            Text('I agree to the ', style: context.text.bodySmall?.copyWith(color: c.ink)),
-            InkWell(onTap: () => context.push('/legal/terms'), child: Text('Terms of Service', style: link)),
-            Text(' and ', style: context.text.bodySmall?.copyWith(color: c.ink)),
-            InkWell(onTap: () => context.push('/legal/privacy'), child: Text('Privacy Policy', style: link)),
+            Text(tr.agreeTermsPrefix, style: context.text.bodySmall?.copyWith(color: c.ink)),
+            InkWell(onTap: () => context.push('/legal/terms'), child: Text(tr.termsOfService, style: link)),
+            Text(tr.agreeTermsAnd, style: context.text.bodySmall?.copyWith(color: c.ink)),
+            InkWell(onTap: () => context.push('/legal/privacy'), child: Text(tr.privacyPolicy, style: link)),
+            if (tr.agreeTermsSuffix.isNotEmpty) Text(tr.agreeTermsSuffix, style: context.text.bodySmall?.copyWith(color: c.ink)),
           ]),
         ),
       ]),
       if (showError)
         Padding(
           padding: const EdgeInsets.only(left: 12),
-          child: Text('Please accept the terms to create an account', style: context.text.bodySmall?.copyWith(color: c.danger)),
+          child: Text(tr.acceptTermsError, style: context.text.bodySmall?.copyWith(color: c.danger)),
         ),
     ]);
   }

@@ -11,6 +11,7 @@ import '../../state/providers.dart';
 import '../../widgets/community_widgets.dart';
 import '../../widgets/manga_widgets.dart';
 import '../../widgets/primitives.dart';
+import '../../widgets/rich_post_text.dart';
 import '../../widgets/sheets.dart';
 import '../../widgets/states.dart';
 
@@ -38,6 +39,7 @@ class _ComposeReviewScreenState extends ConsumerState<ComposeReviewScreen> {
   final _form = GlobalKey<FormState>();
   final _title = TextEditingController();
   final _body = TextEditingController();
+  final _bodyFocus = FocusNode();
   Manga? _manga;
   int? _rating;
   bool _spoiler = false;
@@ -63,6 +65,7 @@ class _ComposeReviewScreenState extends ConsumerState<ComposeReviewScreen> {
   void dispose() {
     _title.dispose();
     _body.dispose();
+    _bodyFocus.dispose();
     super.dispose();
   }
 
@@ -237,8 +240,10 @@ class _ComposeReviewScreenState extends ConsumerState<ComposeReviewScreen> {
                         validator: (v) => (v == null || v.trim().length < 3) ? 'Add a headline (3+ characters)' : null,
                       ),
                       const SizedBox(height: Space.md),
+                      FormattingToolbar(controller: _body, focusNode: _bodyFocus),
                       TextFormField(
                         controller: _body,
+                        focusNode: _bodyFocus,
                         maxLength: 8000,
                         minLines: 8,
                         maxLines: 20,

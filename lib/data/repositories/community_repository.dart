@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -191,6 +192,7 @@ class DiscussionRepository {
     required List<String> tags,
     required bool spoiler,
     Manga? manga,
+    List<String> imageUrls = const [],
   }) =>
       guard(() async {
         final uid = requireUid();
@@ -205,6 +207,7 @@ class DiscussionRepository {
               'tags': tags,
               'spoiler': spoiler,
               'manga_id': manga?.id,
+              'image_urls': imageUrls,
             })
             .select(Discussion.select)
             .single();
@@ -219,6 +222,8 @@ class DiscussionRepository {
     required List<String> tags,
     required bool spoiler,
     Manga? manga,
+    List<String> imageUrls = const [],
+    List<String> removedImageUrls = const [],
   }) =>
       guard(() async {
         if (manga != null) await _cache.ensure(manga);
@@ -231,16 +236,62 @@ class DiscussionRepository {
               'tags': tags,
               'spoiler': spoiler,
               'manga_id': manga?.id,
+              'image_urls': imageUrls,
             })
             .eq('id', id)
             .eq('user_id', requireUid())
             .select(Discussion.select)
             .single();
+        await _removeImages(removedImageUrls);
         return Discussion.fromJson(row);
       });
 
-  Future<void> delete(String id) =>
-      guard(() => sb.from('discussions').delete().eq('id', id).eq('user_id', requireUid()));
+  Future<void> delete(String id, {List<String> imageUrls = const []}) => guard(() async {
+        await sb.from('discussions').delete().eq('id', id).eq('user_id', requireUid());
+        await _removeImages(imageUrls);
+      });
+
+  static const maxImages = 4;
+  static const maxImageBytes = 5 * 1024 * 1024;
+
+  /// Uploads one image for a post into the reader's own Storage folder.
+  Future<String> uploadPostImage(Uint8List bytes, String extension) => guard(() async {
+        final uid = requireUid();
+        var ext = extension.toLowerCase();
+        if (ext == 'jpg') ext = 'jpeg';
+        if (!['jpeg', 'png', 'webp', 'gif'].contains(ext)) {
+          throw const AppException('Please choose a JPEG, PNG, WebP or GIF image.');
+        }
+        if (bytes.lengthInBytes > maxImageBytes) {
+          throw const AppException('Images must be under 5 MB.');
+        }
+        final path = '$uid/${DateTime.now().microsecondsSinceEpoch}.$ext';
+        await sb.storage.from('post-images').uploadBinary(
+              path,
+              bytes,
+              fileOptions: FileOptions(contentType: 'image/$ext'),
+            );
+        return sb.storage.from('post-images').getPublicUrl(path);
+      });
+
+  /// Best-effort cleanup of images that are no longer attached to a post.
+  Future<void> discardImages(List<String> urls) => _removeImages(urls);
+
+  Future<void> _removeImages(List<String> urls) async {
+    final uid = currentUid;
+    if (uid == null || urls.isEmpty) return;
+    const marker = '/post-images/';
+    final paths = [
+      for (final u in urls)
+        if (u.contains(marker)) Uri.decodeComponent(u.substring(u.indexOf(marker) + marker.length).split('?').first),
+    ].where((p) => p.startsWith('$uid/')).toList();
+    if (paths.isEmpty) return;
+    try {
+      await sb.storage.from('post-images').remove(paths);
+    } catch (_) {
+      // Orphaned files are harmless; never fail the user's action over them.
+    }
+  }
 
   Future<void> like(String id) => guard(() async {
         try {

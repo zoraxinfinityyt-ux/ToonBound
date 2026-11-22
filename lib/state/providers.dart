@@ -40,6 +40,32 @@ final reportRepoProvider = Provider((ref) => ReportRepository());
 // Theme
 // -----------------------------------------------------------------------------
 
+/// Chosen UI language; null follows the device.
+class LocaleNotifier extends Notifier<Locale?> {
+  static const _key = 'mv.locale';
+
+  @override
+  Locale? build() {
+    ref.watch(prefsProvider.future).then((p) {
+      final v = p.getString(_key);
+      if (v != null && v.isNotEmpty) state = Locale(v);
+    });
+    return null;
+  }
+
+  Future<void> set(String? code) async {
+    state = code == null ? null : Locale(code);
+    final p = await ref.read(prefsProvider.future);
+    if (code == null) {
+      await p.remove(_key);
+    } else {
+      await p.setString(_key, code);
+    }
+  }
+}
+
+final localeProvider = NotifierProvider<LocaleNotifier, Locale?>(LocaleNotifier.new);
+
 class ThemeModeNotifier extends Notifier<ThemeMode> {
   static const _key = 'mv.theme';
 

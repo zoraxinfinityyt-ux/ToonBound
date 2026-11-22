@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/routes.dart';
 import '../core/theme/app_theme.dart';
+import '../core/l10n.dart';
 import '../core/theme/tokens.dart';
 import '../data/models/manga.dart';
 import '../data/models/social.dart';
@@ -321,7 +322,7 @@ class LibraryButton extends ConsumerWidget {
           Icon(status?.icon ?? Icons.add_rounded, size: 18),
           if (!compact) ...[
             const SizedBox(width: 6),
-            Text(status?.label ?? 'Add to Library'),
+            Text(status?.label ?? tr.addToLibrary),
           ],
         ],
       ),

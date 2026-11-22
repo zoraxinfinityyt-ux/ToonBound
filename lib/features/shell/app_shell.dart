@@ -3,25 +3,33 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/l10n.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../widgets/primitives.dart';
 import '../../widgets/states.dart';
 
 class _Dest {
-  const _Dest(this.label, this.icon, this.activeIcon, this.jp);
-  final String label;
+  const _Dest(this._label, this.icon, this.activeIcon, this.jp);
+  final String Function(AppLocalizations) _label;
+  String get label => _label(tr);
   final IconData icon;
   final IconData activeIcon;
   final String jp;
 }
 
+String _home(AppLocalizations l) => l.navHome;
+String _discover(AppLocalizations l) => l.navDiscover;
+String _library(AppLocalizations l) => l.navLibrary;
+String _community(AppLocalizations l) => l.navCommunity;
+String _profile(AppLocalizations l) => l.navProfile;
+
 const _dests = [
-  _Dest('Home', Icons.home_outlined, Icons.home_rounded, '家'),
-  _Dest('Discover', Icons.explore_outlined, Icons.explore, '探'),
-  _Dest('Library', Icons.collections_bookmark_outlined, Icons.collections_bookmark, '棚'),
-  _Dest('Community', Icons.forum_outlined, Icons.forum, '話'),
-  _Dest('Profile', Icons.person_outline_rounded, Icons.person_rounded, '我'),
+  _Dest(_home, Icons.home_outlined, Icons.home_rounded, '家'),
+  _Dest(_discover, Icons.explore_outlined, Icons.explore, '探'),
+  _Dest(_library, Icons.collections_bookmark_outlined, Icons.collections_bookmark, '棚'),
+  _Dest(_community, Icons.forum_outlined, Icons.forum, '話'),
+  _Dest(_profile, Icons.person_outline_rounded, Icons.person_rounded, '我'),
 ];
 
 /// Bottom bar on phones, side rail on tablets/desktop. Branch state is

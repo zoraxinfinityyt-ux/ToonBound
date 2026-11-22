@@ -1,0 +1,25 @@
+# Netlify: connect the repo, or drag-and-drop build/web after `flutter build web`.
+# Set SUPABASE_URL / SUPABASE_ANON_KEY (and optionally SENTRY_DSN, SUPPORT_EMAIL)
+# as environment variables in the Netlify UI; tool/ci_build_web.sh turns them into env.json.
+[build]
+  command = "bash tool/ci_build_web.sh"
+  publish = "build/web"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "DENY"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/canvaskit/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# The app uses hash URLs (/#/manga/1), so no SPA rewrite is needed.

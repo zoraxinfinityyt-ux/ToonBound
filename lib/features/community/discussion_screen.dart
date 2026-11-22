@@ -13,6 +13,8 @@ import '../../widgets/manga_widgets.dart';
 import '../../widgets/primitives.dart';
 import '../../widgets/sheets.dart';
 import '../../widgets/states.dart';
+import '../../widgets/rich_post_text.dart';
+import '../../widgets/post_images.dart';
 
 void invalidateDiscussionCaches(WidgetRef ref) {
   ref.invalidate(discussionsFeedProvider);
@@ -99,7 +101,7 @@ class _DiscussionScreenState extends ConsumerState<DiscussionScreen> {
   Future<void> _deleteDiscussion(Discussion d) async {
     if (!await confirm(context, title: 'Delete discussion?', message: 'The thread and all replies will be removed permanently.')) return;
     try {
-      await ref.read(discussionRepoProvider).delete(d.id);
+      await ref.read(discussionRepoProvider).delete(d.id, imageUrls: d.imageUrls);
       invalidateDiscussionCaches(ref);
       if (mounted) {
         showSnack(context, 'Discussion deleted');
@@ -171,7 +173,13 @@ class _DiscussionScreenState extends ConsumerState<DiscussionScreen> {
                     SpoilerGate(
                       spoiler: d.spoiler,
                       label: 'This discussion contains spoilers',
-                      child: SelectableText(d.body, style: context.text.bodyLarge),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        RichPostText(d.body, style: context.text.bodyLarge),
+                        if (d.imageUrls.isNotEmpty) ...[
+                          const SizedBox(height: Space.lg),
+                          PostImageGrid(urls: d.imageUrls),
+                        ],
+                      ]),
                     ),
                     if (d.tags.isNotEmpty) ...[
                       const SizedBox(height: Space.lg),
@@ -267,7 +275,7 @@ class _ReplyTile extends StatelessWidget {
             ),
           Padding(
             padding: const EdgeInsets.only(left: 42, top: 6),
-            child: Text(reply.body, style: context.text.bodyMedium),
+            child: RichPostText(reply.body, style: context.text.bodyMedium),
           ),
           Padding(
             padding: const EdgeInsets.only(left: 32),
@@ -328,6 +336,12 @@ class _Composer extends ConsumerWidget {
                         Expanded(child: Text('Replying to @${replyTo!.author?.username ?? ''}', style: context.text.labelMedium)),
                         IconButton(tooltip: 'Cancel reply', onPressed: onCancelReply, icon: const Icon(Icons.close, size: 18)),
                       ]),
+                    ListenableBuilder(
+                      listenable: focus,
+                      builder: (_, _) => focus.hasFocus
+                          ? FormattingToolbar(controller: controller, focusNode: focus)
+                          : const SizedBox.shrink(),
+                    ),
                     Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                       Expanded(
                         child: TextField(

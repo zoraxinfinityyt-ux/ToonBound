@@ -11,6 +11,7 @@ import '../../data/anilist/manga_query.dart';
 import '../../data/models/social.dart';
 import '../../data/repositories/community_repository.dart';
 import '../../state/providers.dart';
+import 'badges.dart';
 import '../../widgets/community_widgets.dart';
 import '../../widgets/manga_widgets.dart';
 import '../../widgets/primitives.dart';
@@ -333,6 +334,7 @@ class _Overview extends ConsumerWidget {
             ),
           ],
           _ProfileShelves(profile: profile),
+          ProfileBadges(profile: profile),
           if (profile.favoriteGenres.isEmpty && profile.favoriteManga.isEmpty)
             Padding(
               padding: const EdgeInsets.all(Space.gutter),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/l10n.dart';
+
 import '../../core/theme/tokens.dart';
 import 'manga.dart';
 
@@ -80,15 +82,21 @@ class Profile {
 }
 
 enum LibraryStatus {
-  reading('reading', 'Reading', Icons.auto_stories_outlined),
-  wantToRead('want_to_read', 'Want to Read', Icons.bookmark_outline),
-  completed('completed', 'Completed', Icons.task_alt),
-  dropped('dropped', 'Dropped', Icons.do_not_disturb_on_outlined);
+  reading('reading', Icons.auto_stories_outlined),
+  wantToRead('want_to_read', Icons.bookmark_outline),
+  completed('completed', Icons.task_alt),
+  dropped('dropped', Icons.do_not_disturb_on_outlined);
 
-  const LibraryStatus(this.db, this.label, this.icon);
+  const LibraryStatus(this.db, this.icon);
   final String db;
-  final String label;
   final IconData icon;
+
+  String get label => switch (this) {
+        reading => tr.statusReading,
+        wantToRead => tr.statusWantToRead,
+        completed => tr.statusCompleted,
+        dropped => tr.statusDropped,
+      };
 
   static LibraryStatus fromDb(String v) => values.firstWhere((s) => s.db == v, orElse: () => wantToRead);
 
@@ -315,6 +323,7 @@ class Discussion {
     this.author,
     this.manga,
     this.likedByMe = false,
+    this.imageUrls = const [],
   });
 
   final String id;
@@ -332,6 +341,7 @@ class Discussion {
   final Profile? author;
   final Manga? manga;
   final bool likedByMe;
+  final List<String> imageUrls;
 
   bool get edited => updatedAt.difference(createdAt).inMinutes > 1;
 
@@ -352,6 +362,7 @@ class Discussion {
         updatedAt: DateTime.parse(j['updated_at'] as String),
         author: j['author'] == null ? null : Profile.fromJson(j['author'] as Map<String, dynamic>),
         manga: j['manga'] == null ? null : Manga.fromCache(j['manga'] as Map<String, dynamic>),
+        imageUrls: ((j['image_urls'] as List?) ?? const []).cast<String>(),
       );
 
   Discussion copyWith({bool? likedByMe, int? likeCount, int? replyCount}) => Discussion(
@@ -370,6 +381,7 @@ class Discussion {
         author: author,
         manga: manga,
         likedByMe: likedByMe ?? this.likedByMe,
+        imageUrls: imageUrls,
       );
 }
 
@@ -426,7 +438,7 @@ class Reply {
       );
 }
 
-enum NotificationType { reviewLike, discussionLike, discussionReply, replyReply, replyLike, follow }
+enum NotificationType { reviewLike, discussionLike, discussionReply, replyReply, replyLike, follow, mention }
 
 class AppNotification {
   const AppNotification({
@@ -459,6 +471,7 @@ class AppNotification {
         'discussion_reply' => NotificationType.discussionReply,
         'reply_reply' => NotificationType.replyReply,
         'reply_like' => NotificationType.replyLike,
+        'mention' => NotificationType.mention,
         _ => NotificationType.follow,
       };
 
@@ -469,6 +482,7 @@ class AppNotification {
         NotificationType.replyReply => 'responded to your comment',
         NotificationType.replyLike => 'liked your comment',
         NotificationType.follow => 'started following you',
+        NotificationType.mention => 'mentioned you',
       };
 
   factory AppNotification.fromJson(Map<String, dynamic> j) => AppNotification(

@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../core/theme/tokens.dart';
 import '../../data/models/manga.dart';
 import '../../data/models/social.dart';
+import '../../data/repositories/community_repository.dart';
 import '../../state/providers.dart';
 import '../../widgets/manga_widgets.dart';
 import '../../widgets/primitives.dart';
+import '../../widgets/rich_post_text.dart';
 import '../../widgets/sheets.dart';
 import '../../widgets/states.dart';
 import 'discussion_screen.dart';
@@ -27,6 +30,12 @@ class _ComposeDiscussionScreenState extends ConsumerState<ComposeDiscussionScree
   final _body = TextEditingController();
   final _tag = TextEditingController();
   final _tagFocus = FocusNode();
+  final _bodyFocus = FocusNode();
+  final _images = <String>[];
+  final _originalImages = <String>{};
+  final _uploadedNow = <String>{};
+  final _removedOriginal = <String>[];
+  bool _uploading = false;
   final _tags = <String>[];
   late DiscussionCategory _category = widget.manga != null ? DiscussionCategory.mangaSpecific : DiscussionCategory.general;
   Manga? _manga;
@@ -55,6 +64,8 @@ class _ComposeDiscussionScreenState extends ConsumerState<ComposeDiscussionScree
         _category = d.category;
         _manga = d.manga;
         _spoiler = d.spoiler;
+        _images.addAll(d.imageUrls);
+        _originalImages.addAll(d.imageUrls);
       });
     } catch (_) {
       setState(() => _error = 'This discussion could not be loaded for editing.');
@@ -69,7 +80,57 @@ class _ComposeDiscussionScreenState extends ConsumerState<ComposeDiscussionScree
     _body.dispose();
     _tag.dispose();
     _tagFocus.dispose();
+    _bodyFocus.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickImages() async {
+    final room = DiscussionRepository.maxImages - _images.length;
+    if (room <= 0) return;
+    final files = await ImagePicker().pickMultiImage(maxWidth: 2048, maxHeight: 2048, imageQuality: 85, limit: room > 1 ? room : null);
+    if (files.isEmpty || !mounted) return;
+    setState(() {
+      _uploading = true;
+      _error = null;
+    });
+    final repo = ref.read(discussionRepoProvider);
+    try {
+      for (final f in files.take(room)) {
+        final source = f.name.contains('.') ? f.name : (f.mimeType ?? 'image/jpeg');
+        final ext = source.split(RegExp(r'[./]')).last;
+        final url = await repo.uploadPostImage(await f.readAsBytes(), ext);
+        if (!mounted) return;
+        setState(() {
+          _images.add(url);
+          _uploadedNow.add(url);
+          _dirty = true;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
+  void _removeImage(String url) {
+    setState(() {
+      _images.remove(url);
+      _dirty = true;
+    });
+    if (_originalImages.contains(url)) {
+      _removedOriginal.add(url); // removed from Storage only once the edit is saved
+    } else {
+      _uploadedNow.remove(url);
+      ref.read(discussionRepoProvider).discardImages([url]);
+    }
+  }
+
+  /// Draft abandoned: drop images uploaded in this session that never got attached.
+  void _discardUploads() {
+    if (_uploadedNow.isEmpty) return;
+    ref.read(discussionRepoProvider).discardImages(_uploadedNow.toList());
+    _uploadedNow.clear();
   }
 
   void _addTag() {
@@ -90,16 +151,27 @@ class _ComposeDiscussionScreenState extends ConsumerState<ComposeDiscussionScree
   Future<void> _submit() async {
     setState(() => _error = null);
     if (!_form.currentState!.validate()) return;
+    if (_uploading) return;
     setState(() => _busy = true);
     try {
       final repo = ref.read(discussionRepoProvider);
       final Discussion d;
       if (widget.editId != null) {
-        d = await repo.update(widget.editId!, title: _title.text, body: _body.text, category: _category, tags: _tags, spoiler: _spoiler, manga: _manga);
+        d = await repo.update(widget.editId!,
+            title: _title.text,
+            body: _body.text,
+            category: _category,
+            tags: _tags,
+            spoiler: _spoiler,
+            manga: _manga,
+            imageUrls: _images,
+            removedImageUrls: _removedOriginal);
         ref.invalidate(discussionProvider(d.id));
       } else {
-        d = await repo.create(title: _title.text, body: _body.text, category: _category, tags: _tags, spoiler: _spoiler, manga: _manga);
+        d = await repo.create(
+            title: _title.text, body: _body.text, category: _category, tags: _tags, spoiler: _spoiler, manga: _manga, imageUrls: _images);
       }
+      _uploadedNow.clear();
       invalidateDiscussionCaches(ref);
       _dirty = false;
       if (!mounted) return;
@@ -125,6 +197,7 @@ class _ComposeDiscussionScreenState extends ConsumerState<ComposeDiscussionScree
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
         if (await confirm(context, title: 'Discard post?', message: 'Your draft will be lost.', action: 'Discard') && context.mounted) {
+          _discardUploads();
           setState(() => _dirty = false);
           context.pop();
         }
@@ -137,7 +210,7 @@ class _ComposeDiscussionScreenState extends ConsumerState<ComposeDiscussionScree
               padding: const EdgeInsets.only(right: Space.md),
               child: FilledButton(
                 style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
-                onPressed: _busy || _loading ? null : _submit,
+                onPressed: _busy || _loading || _uploading ? null : _submit,
                 child: _busy
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                     : Text(editing ? 'Save' : 'Publish'),
@@ -182,8 +255,10 @@ class _ComposeDiscussionScreenState extends ConsumerState<ComposeDiscussionScree
                         validator: (v) => (v == null || v.trim().length < 5) ? 'Titles need at least 5 characters' : null,
                       ),
                       const SizedBox(height: Space.md),
+                      FormattingToolbar(controller: _body, focusNode: _bodyFocus),
                       TextFormField(
                         controller: _body,
+                        focusNode: _bodyFocus,
                         maxLength: 10000,
                         minLines: 8,
                         maxLines: 24,
@@ -192,6 +267,58 @@ class _ComposeDiscussionScreenState extends ConsumerState<ComposeDiscussionScree
                         validator: (v) => (v == null || v.trim().length < 10) ? 'Write at least 10 characters' : null,
                       ),
                       const SizedBox(height: Space.md),
+                      Text('Images (up to ${DiscussionRepository.maxImages})', style: context.text.titleSmall),
+                      const SizedBox(height: Space.sm),
+                      Wrap(spacing: Space.sm, runSpacing: Space.sm, children: [
+                        for (final url in _images)
+                          Stack(children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.network(url,
+                                  width: 96,
+                                  height: 96,
+                                  fit: BoxFit.cover,
+                                  semanticLabel: 'Attached image',
+                                  errorBuilder: (_, _, _) => Container(
+                                      width: 96, height: 96, color: c.surfaceHigh, child: Icon(Icons.broken_image_outlined, color: c.inkFaint))),
+                            ),
+                            Positioned(
+                              top: 2,
+                              right: 2,
+                              child: IconButton.filledTonal(
+                                tooltip: 'Remove image',
+                                iconSize: 16,
+                                onPressed: _busy ? null : () => _removeImage(url),
+                                icon: const Icon(Icons.close),
+                              ),
+                            ),
+                          ]),
+                        if (_images.length < DiscussionRepository.maxImages)
+                          Semantics(
+                            button: true,
+                            label: 'Add images',
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(8),
+                              onTap: _uploading || _busy ? null : _pickImages,
+                              child: Container(
+                                width: 96,
+                                height: 96,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: c.line),
+                                ),
+                                child: Center(
+                                  child: _uploading
+                                      ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
+                                      : Icon(Icons.add_photo_alternate_outlined, color: c.accent),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ]),
+                      const SizedBox(height: 4),
+                      Text('JPEG, PNG, WebP or GIF, up to 5 MB each.', style: context.text.bodySmall?.copyWith(color: c.inkFaint)),
+                      const SizedBox(height: Space.xl),
                       Text('Attach a manga (optional)', style: context.text.titleSmall),
                       const SizedBox(height: Space.sm),
                       Panel(

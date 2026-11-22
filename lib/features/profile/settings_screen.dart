@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/env.dart';
+import '../../core/l10n.dart';
 import '../../core/routes.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.dart';
@@ -19,51 +20,65 @@ class SettingsScreen extends ConsumerWidget {
     final c = context.mv;
     final mode = ref.watch(themeModeProvider);
     final session = ref.watch(sessionProvider);
+    final l = context.l10n;
+    final locale = ref.watch(localeProvider);
     Widget header(String t) => Padding(
           padding: const EdgeInsets.fromLTRB(Space.gutter, Space.xl, Space.gutter, Space.sm),
           child: Text(t.toUpperCase(), style: MvType.kicker(c.inkFaint)),
         );
     return Scaffold(
-      appBar: AppBar(leading: const BackOrHome(), title: const Text('Settings')),
+      appBar: AppBar(leading: const BackOrHome(), title: Text(l.settingsTitle)),
       body: MaxWidth(
         max: 720,
         child: ListView(children: [
-          header('Appearance'),
+          header(l.settingsAppearance),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
             child: SegmentedButton<ThemeMode>(
-              segments: const [
-                ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode_outlined), label: Text('Sumi (dark)')),
-                ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode_outlined), label: Text('Washi (light)')),
-                ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.brightness_auto_outlined), label: Text('System')),
+              segments: [
+                ButtonSegment(value: ThemeMode.dark, icon: const Icon(Icons.dark_mode_outlined), label: Text(l.themeDark)),
+                ButtonSegment(value: ThemeMode.light, icon: const Icon(Icons.light_mode_outlined), label: Text(l.themeLight)),
+                ButtonSegment(value: ThemeMode.system, icon: const Icon(Icons.brightness_auto_outlined), label: Text(l.themeSystem)),
               ],
               selected: {mode},
               onSelectionChanged: (s) => ref.read(themeModeProvider.notifier).set(s.first),
             ),
           ),
+          header(l.settingsLanguage),
+          RadioGroup<String>(
+            groupValue: locale?.languageCode ?? '',
+            onChanged: (v) => ref.read(localeProvider.notifier).set(v == null || v.isEmpty ? null : v),
+            child: Column(children: [
+              for (final (code, name) in appLanguages)
+                RadioListTile<String>(
+                  value: code ?? '',
+                  title: Text(code == null ? l.languageSystem : name),
+                ),
+            ]),
+          ),
           if (session.signedIn) ...[
-            header('Account'),
+            header(l.settingsAccount),
             ListTile(
               leading: const Icon(Icons.person_outline),
-              title: const Text('Edit profile'),
+              title: Text(l.editProfile),
               subtitle: Text('@${session.profile?.username ?? ''}'),
               onTap: () => Routes.editProfile(context),
             ),
             ListTile(
               leading: const Icon(Icons.mail_outline),
-              title: const Text('Email'),
+              title: Text(l.email),
               subtitle: Text(session.user?.email ?? ''),
             ),
             ListTile(
               leading: const Icon(Icons.password_rounded),
-              title: const Text('Change password'),
-              subtitle: const Text('We\'ll email you a secure reset link'),
+              title: Text(l.changePassword),
+              subtitle: Text(l.changePasswordHint),
               onTap: () async {
                 final email = session.user?.email;
                 if (email == null) return;
                 try {
                   await ref.read(authRepoProvider).sendPasswordReset(email);
-                  if (context.mounted) showSnack(context, 'Reset link sent to $email');
+                  if (context.mounted) showSnack(context, l.resetLinkSent(email));
                 } catch (e) {
                   if (context.mounted) showError(context, e);
                 }
@@ -71,9 +86,9 @@ class SettingsScreen extends ConsumerWidget {
             ),
             ListTile(
               leading: Icon(Icons.logout_rounded, color: c.danger),
-              title: Text('Sign out', style: TextStyle(color: c.danger)),
+              title: Text(l.signOut, style: TextStyle(color: c.danger)),
               onTap: () async {
-                if (!await confirm(context, title: 'Sign out?', message: 'You can sign back in anytime.', action: 'Sign out', destructive: false)) return;
+                if (!await confirm(context, title: l.signOutConfirmTitle, message: l.signOutConfirmBody, action: l.signOut, destructive: false)) return;
                 try {
                   await ref.read(authRepoProvider).signOut();
                   if (context.mounted) context.go('/');
@@ -82,23 +97,32 @@ class SettingsScreen extends ConsumerWidget {
                 }
               },
             ),
-            header('Privacy & safety'),
+            if (ref.watch(myProfileProvider)?.isModerator ?? false) ...[
+              header(l.settingsModeration),
+              ListTile(
+                leading: const Icon(Icons.shield_outlined),
+                title: Text(l.moderationQueue),
+                subtitle: Text(l.moderationQueueHint),
+                onTap: () => context.push('/moderation'),
+              ),
+            ],
+            header(l.settingsPrivacy),
             ListTile(
               leading: const Icon(Icons.block_rounded),
-              title: const Text('Blocked readers'),
-              subtitle: const Text('People whose posts you have hidden'),
+              title: Text(l.blockedReaders),
+              subtitle: Text(l.blockedReadersHint),
               onTap: () => context.push('/settings/blocked'),
             ),
             ListTile(
               leading: Icon(Icons.delete_forever_outlined, color: c.danger),
-              title: Text('Delete account', style: TextStyle(color: c.danger)),
-              subtitle: const Text('Permanently remove your account and data'),
+              title: Text(l.deleteAccount, style: TextStyle(color: c.danger)),
+              subtitle: Text(l.deleteAccountHint),
               onTap: () => context.push('/account/delete'),
             ),
           ] else if (Env.hasBackend) ...[
-            header('Account'),
-            ListTile(leading: const Icon(Icons.login_rounded), title: const Text('Sign in'), onTap: () => Routes.login(context)),
-            ListTile(leading: const Icon(Icons.person_add_alt), title: const Text('Create account'), onTap: () => Routes.signup(context)),
+            header(l.settingsAccount),
+            ListTile(leading: const Icon(Icons.login_rounded), title: Text(l.logIn), onTap: () => Routes.login(context)),
+            ListTile(leading: const Icon(Icons.person_add_alt), title: Text(l.createAccount), onTap: () => Routes.signup(context)),
           ],
           header('Data'),
           ListTile(
@@ -109,7 +133,7 @@ class SettingsScreen extends ConsumerWidget {
               if (context.mounted) showSnack(context, 'Search history cleared');
             },
           ),
-          header('About'),
+          header(l.settingsAbout),
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: const Text('ToonBound'),
@@ -122,13 +146,13 @@ class SettingsScreen extends ConsumerWidget {
           ),
           ListTile(
             leading: const Icon(Icons.description_outlined),
-            title: const Text('Terms of Service'),
+            title: Text(l.termsOfService),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/legal/terms'),
           ),
           ListTile(
             leading: const Icon(Icons.privacy_tip_outlined),
-            title: const Text('Privacy Policy'),
+            title: Text(l.privacyPolicy),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/legal/privacy'),
           ),

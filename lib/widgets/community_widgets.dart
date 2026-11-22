@@ -11,6 +11,7 @@ import '../data/repositories/community_repository.dart';
 import '../state/providers.dart';
 import 'manga_widgets.dart';
 import 'primitives.dart';
+import 'rich_post_text.dart';
 import 'sheets.dart';
 import 'states.dart';
 
@@ -352,10 +353,9 @@ class ReviewCard extends ConsumerWidget {
         SpoilerGate(
           spoiler: r.spoiler,
           label: 'This review contains spoilers',
-          child: Text(
+          child: RichPostText(
             r.body,
             maxLines: expanded ? null : 5,
-            overflow: expanded ? null : TextOverflow.ellipsis,
             style: context.text.bodyMedium?.copyWith(color: c.ink.withValues(alpha: 0.88)),
           ),
         ),
@@ -398,7 +398,7 @@ class DiscussionCard extends StatelessWidget {
               if (d.spoiler)
                 Text('Preview hidden — open to reveal spoilers.', style: context.text.bodySmall?.copyWith(fontStyle: FontStyle.italic))
               else
-                Text(d.body, maxLines: 3, overflow: TextOverflow.ellipsis, style: context.text.bodyMedium?.copyWith(color: c.inkMuted)),
+                Text(stripPostMarkup(d.body), maxLines: 3, overflow: TextOverflow.ellipsis, style: context.text.bodyMedium?.copyWith(color: c.inkMuted)),
             ]),
           ),
           if (d.manga != null) ...[
@@ -418,6 +418,19 @@ class DiscussionCard extends StatelessWidget {
             child: Text(d.author?.name ?? 'Deleted user',
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.labelMedium?.copyWith(color: c.ink)),
           ),
+          if (d.imageUrls.isNotEmpty) ...[
+            Semantics(
+              label: '${d.imageUrls.length} image${d.imageUrls.length == 1 ? '' : 's'}',
+              child: ExcludeSemantics(
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.image_outlined, size: 17, color: c.inkMuted),
+                  const SizedBox(width: 4),
+                  Text('${d.imageUrls.length}', style: context.text.labelMedium),
+                ]),
+              ),
+            ),
+            const SizedBox(width: Space.sm),
+          ],
           LikeButton(kind: LikeKind.discussion, id: d.id, liked: d.likedByMe, count: d.likeCount, ownerId: d.userId),
           Icon(Icons.chat_bubble_outline_rounded, size: 17, color: c.inkMuted),
           const SizedBox(width: 6),

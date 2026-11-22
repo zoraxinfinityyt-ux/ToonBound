@@ -146,10 +146,12 @@ class ProfileRepository {
   /// Avatar files go first (Storage API), then the database cascade runs.
   Future<void> deleteAccount() => guard(() async {
         final uid = requireUid();
-        final bucket = sb.storage.from('avatars');
-        final files = await bucket.list(path: uid);
-        if (files.isNotEmpty) {
-          await bucket.remove([for (final f in files) '$uid/${f.name}']);
+        for (final name in ['avatars', 'post-images']) {
+          final bucket = sb.storage.from(name);
+          final files = await bucket.list(path: uid, searchOptions: const SearchOptions(limit: 1000));
+          if (files.isNotEmpty) {
+            await bucket.remove([for (final f in files) '$uid/${f.name}']);
+          }
         }
         await sb.rpc('delete_my_account');
         await sb.auth.signOut();
