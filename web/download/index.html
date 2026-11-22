@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download ToonBound for Android</title>
+<meta name="description" content="Get the ToonBound Android app: discover manga, track your library, rate, review and discuss. Free, no ads.">
+<meta name="theme-color" content="#0C0C10">
+<meta property="og:title" content="ToonBound for Android">
+<meta property="og:description" content="Discover manga, track your library, rate, review and discuss. Free, no ads.">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/png" href="../favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0C0C10; --bg2: #121218; --surface: #17171f; --surface2: #1e1e28;
+    --line: #2a2a36; --ink: #F4EFE6; --muted: #a9a6b3; --faint: #6f6c7a;
+    --accent: #FF4B36; --accent-ink: #1a0703; --gold: #F2B544; --teal: #3ec7b4; --violet: #8b7cf6;
+    --radius: 18px; --max: 1120px;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --bg: #F6F1E7; --bg2: #EFE8DA; --surface: #fffdf8; --surface2: #f3ecdf;
+      --line: #ddd3c2; --ink: #17151c; --muted: #5d5866; --faint: #8b8594;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.6 Manrope, system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  a { color: inherit; }
+  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 20px; }
+  .jp { font-family: "Noto Sans JP", sans-serif; }
+  .kicker { display: inline-flex; align-items: center; gap: 10px; color: var(--accent);
+    font-weight: 800; letter-spacing: .22em; font-size: 12px; text-transform: uppercase; }
+  .kicker::before { content: ""; width: 22px; height: 3px; background: var(--accent); border-radius: 2px; }
+  .kicker .jp { letter-spacing: .08em; }
+  .display { font-family: Anton, Impact, sans-serif; font-weight: 400; text-transform: uppercase;
+    line-height: .95; letter-spacing: .01em; margin: 0; }
+
+  /* halftone texture */
+  .halftone { position: absolute; inset: 0; pointer-events: none;
+    background-image: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1.3px);
+    background-size: 7px 7px; mask-image: linear-gradient(to bottom, #000, transparent 85%); }
+  @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .halftone {
+    background-image: radial-gradient(rgba(0,0,0,.06) 1px, transparent 1.3px); } }
+
+  /* nav */
+  header { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(14px);
+    background: color-mix(in srgb, var(--bg) 78%, transparent); border-bottom: 1px solid var(--line); }
+  .nav { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .mark { width: 34px; height: 34px; border-radius: 9px; background: var(--accent); color: #fff;
+    display: grid; place-items: center; font: 700 19px "Noto Sans JP", sans-serif; }
+  .brand b { font-family: Anton, sans-serif; font-weight: 400; letter-spacing: .06em; font-size: 20px; }
+  .nav-links { display: flex; align-items: center; gap: 6px; }
+  .nav-links a.text { text-decoration: none; color: var(--muted); font-weight: 600; font-size: 14px; padding: 8px 12px; border-radius: 10px; }
+  .nav-links a.text:hover { color: var(--ink); background: var(--surface); }
+
+  /* buttons */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none;
+    font-weight: 800; border-radius: 14px; padding: 14px 22px; font-size: 16px; transition: transform .15s, box-shadow .15s, background .15s; }
+  .btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+  .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 10px 30px -10px rgba(255,75,54,.7); }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 16px 36px -12px rgba(255,75,54,.85); }
+  .btn-ghost { border: 1.5px solid var(--line); color: var(--ink); background: transparent; }
+  .btn-ghost:hover { background: var(--surface); }
+  .btn-sm { padding: 9px 14px; font-size: 14px; border-radius: 11px; }
+  .btn svg { width: 22px; height: 22px; flex: none; }
+
+  /* hero */
+  .hero { position: relative; padding: 72px 0 40px; overflow: hidden; }
+  .hero-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; }
+  .hero h1 { font-size: clamp(52px, 8.4vw, 104px); margin: 18px 0 20px; }
+  .hero h1 em { font-style: normal; color: var(--accent); }
+  .lede { color: var(--muted); font-size: 18px; max-width: 34em; margin: 0 0 28px; }
+  .dl { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .dl-big { padding: 18px 26px; font-size: 17px; border-radius: 16px; }
+  .dl-big small { display: block; font-weight: 600; font-size: 12.5px; opacity: .85; letter-spacing: .02em; }
+  .meta { margin-top: 14px; color: var(--faint); font-size: 13.5px; }
+  .meta a { color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
+  .chip { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 999px;
+    border: 1px solid var(--line); color: var(--muted); font-size: 13px; font-weight: 700; background: var(--bg2); }
+  .chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); display: inline-block; }
+
+  /* phone mockups */
+  .stage { position: relative; height: 600px; }
+  .phone { position: absolute; width: 270px; height: 560px; border-radius: 40px; background: #08080b;
+    border: 1px solid #2c2c38; box-shadow: 0 40px 80px -30px rgba(0,0,0,.8), inset 0 0 0 7px #101016;
+    padding: 14px; overflow: hidden; }
+  .phone::before { content: ""; position: absolute; top: 20px; left: 50%; width: 74px; height: 20px;
+    transform: translateX(-50%); background: #08080b; border-radius: 12px; z-index: 3; }
+  .p1 { left: 8%; top: 20px; transform: rotate(-6deg); z-index: 2; }
+  .p2 { right: 0; top: 40px; transform: rotate(5deg); opacity: .96; }
+  .screen { position: relative; height: 100%; border-radius: 28px; background: #0C0C10; overflow: hidden; color: #F4EFE6; }
+  .s-top { display: flex; align-items: center; gap: 8px; padding: 46px 14px 10px; }
+  .s-top .mark { width: 24px; height: 24px; font-size: 13px; border-radius: 7px; }
+  .s-top span { font: 700 13px Manrope, sans-serif; }
+  .feature { margin: 6px 12px; height: 190px; border-radius: 16px; position: relative; overflow: hidden;
+    background: linear-gradient(135deg, #3a1f5c, #b8323b 60%, #f0874a); }
+  .feature .halftone { mask-image: none; background-image: radial-gradient(rgba(0,0,0,.28) 1.2px, transparent 1.5px); background-size: 6px 6px; }
+  .feature .stamp { position: absolute; top: 12px; right: 10px; border: 2px solid #FF4B36; color: #FF4B36;
+    font: 800 8px Manrope; letter-spacing: .2em; padding: 3px 7px; transform: rotate(4deg); border-radius: 4px; background: rgba(12,12,16,.5); }
+  .feature .t { position: absolute; left: 12px; bottom: 14px; right: 12px; }
+  .feature .t b { display: block; font: 400 26px/0.95 Anton, sans-serif; text-transform: uppercase; }
+  .feature .t i { font-style: normal; font-size: 9px; letter-spacing: .2em; opacity: .85; font-weight: 800; }
+  .bar { height: 7px; border-radius: 4px; background: #25252f; margin: 4px 0; }
+  .s-sec { padding: 12px 14px 6px; }
+  .s-sec .k { font: 800 8px Manrope; letter-spacing: .22em; color: #FF4B36; }
+  .s-sec .h { font: 800 14px Manrope; margin-top: 2px; }
+  .rail { display: flex; gap: 8px; padding: 6px 14px; }
+  .cover { flex: none; width: 70px; height: 100px; border-radius: 9px; position: relative; overflow: hidden; }
+  .cover::after { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(0,0,0,.25) 1px, transparent 1.3px); background-size: 5px 5px; }
+  .cover .n { position: absolute; top: 0; left: 0; background: #FF4B36; color: #fff; font: 400 12px Anton; padding: 1px 6px; border-bottom-right-radius: 7px; z-index: 1; }
+  .c1 { background: linear-gradient(160deg, #5ad1c2, #1f4f7a); } .c2 { background: linear-gradient(160deg, #f2b544, #a3341f); }
+  .c3 { background: linear-gradient(160deg, #8b7cf6, #2d2156); } .c4 { background: linear-gradient(160deg, #ff7a90, #5a1530); }
+  .c5 { background: linear-gradient(160deg, #9ad26b, #24502c); } .c6 { background: linear-gradient(160deg, #6fb7ff, #1d2a66); }
+  .tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: 54px; border-top: 1px solid #22222c;
+    display: flex; justify-content: space-around; align-items: center; background: #0C0C10; }
+  .tabbar i { width: 18px; height: 18px; border-radius: 5px; border: 2px solid #4a4856; }
+  .tabbar i.on { border-color: #FF4B36; background: rgba(255,75,54,.18); }
+  /* library screen */
+  .lib-tabs { display: flex; gap: 6px; padding: 4px 14px 8px; }
+  .lib-tabs span { font: 700 9.5px Manrope; padding: 5px 9px; border-radius: 999px; border: 1px solid #2c2c38; color: #a9a6b3; }
+  .lib-tabs span.on { background: #FF4B36; border-color: #FF4B36; color: #fff; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 4px 14px; }
+  .grid3 .cover { width: auto; height: 104px; }
+  .prog { height: 4px; border-radius: 3px; background: #25252f; margin-top: 5px; overflow: hidden; }
+  .prog b { display: block; height: 100%; background: #FF4B36; }
+  .glow { position: absolute; width: 520px; height: 520px; right: -60px; top: 40px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,75,54,.28), transparent 65%); filter: blur(10px); }
+
+  /* sections */
+  section { padding: 72px 0; position: relative; }
+  .sec-head { max-width: 640px; margin-bottom: 36px; }
+  .sec-head h2 { font-size: clamp(36px, 5vw, 56px); margin-top: 12px; }
+  .sec-head p { color: var(--muted); margin: 14px 0 0; }
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; position: relative; overflow: hidden; }
+  .card .ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 16px; }
+  .card .ic svg { width: 22px; height: 22px; }
+  .card h3 { margin: 0 0 6px; font-size: 18px; font-weight: 800; }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+  .card .jpw { position: absolute; right: 16px; top: 10px; font: 700 42px "Noto Sans JP"; color: var(--line); opacity: .7; }
+
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: s; }
+  .step { counter-increment: s; background: var(--bg2); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
+  .step::before { content: counter(s, decimal-leading-zero); font: 400 44px/1 Anton; color: var(--accent); display: block; margin-bottom: 12px; }
+  .step h3 { margin: 0 0 6px; font-size: 17px; font-weight: 800; }
+  .step p { margin: 0; color: var(--muted); font-size: 15px; }
+
+  .band { background: var(--bg2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .faq { display: grid; gap: 10px; max-width: 820px; }
+  details { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 4px 20px; }
+  summary { cursor: pointer; list-style: none; font-weight: 800; padding: 16px 0; display: flex; justify-content: space-between; gap: 12px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; color: var(--accent); font-size: 22px; line-height: 1; transition: transform .2s; }
+  details[open] summary::after { transform: rotate(45deg); }
+  details p { margin: 0 0 18px; color: var(--muted); }
+  code, .hash { font: 12.5px ui-monospace, SFMono-Regular, Consolas, monospace; word-break: break-all; color: var(--ink);
+    background: var(--surface2); border: 1px solid var(--line); border-radius: 8px; padding: 2px 6px; }
+
+  .cta { text-align: center; padding: 80px 0; }
+  .cta h2 { font-size: clamp(40px, 6vw, 72px); margin: 14px 0 26px; }
+  footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--faint); font-size: 13.5px; }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; }
+  .foot nav { display: flex; gap: 16px; flex-wrap: wrap; }
+  .foot a { color: var(--muted); text-decoration: none; } .foot a:hover { color: var(--ink); }
+
+  .reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease; }
+  .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } .btn { transition: none; } html { scroll-behavior: auto; } }
+
+  @media (max-width: 920px) {
+    .hero { padding-top: 40px; }
+    .hero-grid { grid-template-columns: 1fr; gap: 12px; }
+    .stage { height: 520px; max-width: 460px; margin: 0 auto; width: 100%; }
+    .p1 { left: 0; } .p2 { right: 0; }
+    .features, .steps { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 600px) {
+    .nav-links a.text { display: none; }
+    .features, .steps { grid-template-columns: 1fr; }
+    .stage { height: 470px; }
+    .phone { width: 220px; height: 456px; border-radius: 34px; }
+    .p1 { left: -6px; } .p2 { right: -6px; }
+    .feature { height: 150px; } .feature .t b { font-size: 21px; }
+    .dl .btn { width: 100%; }
+    section { padding: 56px 0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="../" aria-label="ToonBound home"><span class="mark jp" aria-hidden="true">漫</span><b>TOONBOUND</b></a>
+    <nav class="nav-links" aria-label="Page">
+      <a class="text" href="#features">Features</a>
+      <a class="text" href="#install">How to install</a>
+      <a class="text" href="#faq">FAQ</a>
+      <a class="btn btn-primary btn-sm" href="#download" data-dl>Download</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="hero" id="download">
+    <div class="halftone"></div>
+    <div class="wrap hero-grid">
+      <div class="reveal">
+        <span class="kicker"><span class="jp">アプリ</span>·Android app</span>
+        <h1 class="display">Your manga life,<br><em>in your pocket.</em></h1>
+        <p class="lede">Discover what to read next, track every series you follow, rate and review, and argue theories with readers who get it. ToonBound is free and has no ads.</p>
+        <div class="dl">
+          <a class="btn btn-primary dl-big" data-dl data-abi="arm64" href="#">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18a.5.5 0 0 0-.87-.5l-1.86 3.22A11.4 11.4 0 0 0 12 8.08c-1.7 0-3.3.37-4.71.94L5.43 5.8a.5.5 0 0 0-.87.5L6.4 9.48A10.6 10.6 0 0 0 1 18h22a10.6 10.6 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg>
+            <span>Download for Android<small data-meta>APK · loading…</small></span>
+          </a>
+          <a class="btn btn-ghost" href="../">Use in browser</a>
+        </div>
+        <p class="meta">Older or budget phone? Get the <a href="#" data-dl data-abi="arm32">32-bit version</a>. Requires Android 7.0 or later. <a href="#verify">Verify the file</a></p>
+        <div class="chips" aria-label="Highlights">
+          <span class="chip"><i></i>Free</span>
+          <span class="chip"><i></i>No ads</span>
+          <span class="chip"><i></i>No tracking</span>
+          <span class="chip"><i></i>English · हिन्दी · 日本語</span>
+        </div>
+      </div>
+
+      <div class="stage reveal" aria-hidden="true">
+        <div class="glow"></div>
+        <div class="phone p2"><div class="screen">
+          <div class="s-top"><span style="font:400 20px Anton;letter-spacing:.04em">MY LIBRARY</span></div>
+          <div class="lib-tabs"><span class="on">Reading 12</span><span>Want 34</span><span>Done 58</span></div>
+          <div class="grid3">
+            <div><div class="cover c3"></div><div class="prog"><b style="width:72%"></b></div></div>
+            <div><div class="cover c1"></div><div class="prog"><b style="width:35%"></b></div></div>
+            <div><div class="cover c2"></div><div class="prog"><b style="width:90%"></b></div></div>
+            <div><div class="cover c6"></div><div class="prog"><b style="width:18%"></b></div></div>
+            <div><div class="cover c4"></div><div class="prog"><b style="width:55%"></b></div></div>
+            <div><div class="cover c5"></div><div class="prog"><b style="width:64%"></b></div></div>
+          </div>
+          <div class="tabbar"><i></i><i></i><i class="on"></i><i></i><i></i></div>
+        </div></div>
+        <div class="phone p1"><div class="screen">
+          <div class="s-top"><span class="mark jp">漫</span><span>Good evening</span></div>
+          <div class="feature"><div class="halftone"></div><span class="stamp">FEATURED</span>
+            <div class="t"><i>★ 9.1 · ONGOING</i><b>Your next<br>obsession</b></div></div>
+          <div class="s-sec"><div class="k">TRENDING</div><div class="h">Hot this week</div></div>
+          <div class="rail"><div class="cover c1"><span class="n">1</span></div><div class="cover c2"><span class="n">2</span></div><div class="cover c3"><span class="n">3</span></div><div class="cover c4"><span class="n">4</span></div></div>
+          <div class="tabbar"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="kicker"><span class="jp">機能</span>·Features</span>
+        <h2 class="display">Everything a reader needs</h2>
+        <p>ToonBound is about finding, organizing and talking about manga, manhwa and manhua. It doesn't host or show chapters, so you read wherever you like.</p>
+      </div>
+      <div class="features">
+        <article class="card reveal"><span class="jpw" aria-hidden="true">探</span>
+          <div class="ic" style="background:rgba(255,75,54,.14);color:var(--accent)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></div>
+          <h3>Discover by mood</h3><p>Trending shelves, hidden gems, 19 genres and filters for status, type, score and year.</p></article>
+        <article class="card reveal"><span class="jpw" aria-hidden="true">棚</span>
+          <div class="ic" style="background:rgba(62,199,180,.14);color:var(--teal)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-.8 2.5 15.6-3.5.8z"/></svg></div>
+          <h3>Track your library</h3><p>Reading, want to read, completed, dropped. Log chapter progress and get alerts when new chapters land.</p></article>
+        <article class="card reveal"><span class="jpw" aria-hidden="true">評</span>
+          <div class="ic" style="background:rgba(242,181,68,.16);color:var(--gold)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></div>
+          <h3>Rate &amp; review</h3><p>Score from 1 to 10, write reviews with spoiler protection, and see what the community really thinks.</p></article>
+        <article class="card reveal"><span class="jpw" aria-hidden="true">話</span>
+          <div class="ic" style="background:rgba(139,124,246,.16);color:var(--violet)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v10H9l-5 4z"/></svg></div>
+          <h3>Discuss with readers</h3><p>Theories, recommendations and hot takes, with replies, images, @mentions and tap-to-reveal spoilers.</p></article>
+        <article class="card reveal"><span class="jpw" aria-hidden="true">集</span>
+          <div class="ic" style="background:rgba(255,75,54,.14);color:var(--accent)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h14v16l-7-4-7 4z"/></svg></div>
+          <h3>Custom shelves</h3><p>Build lists like "Best villains" or "Comfort reads" and share them on your profile.</p></article>
+        <article class="card reveal"><span class="jpw" aria-hidden="true">移</span>
+          <div class="ic" style="background:rgba(62,199,180,.14);color:var(--teal)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg></div>
+          <h3>Bring your list</h3><p>Import from AniList or MyAnimeList in a minute. Your progress and scores come with you.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section id="install" class="band">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="kicker"><span class="jp">導入</span>·Install</span>
+        <h2 class="display">Up and running in a minute</h2>
+        <p>ToonBound isn't on Google Play yet, so Android will ask you to confirm the install. That's normal for apps downloaded from a website.</p>
+      </div>
+      <div class="steps">
+        <div class="step reveal"><h3>Download the APK</h3><p>Open this page on your phone and tap <b>Download for Android</b>. The file is about 23&nbsp;MB.</p></div>
+        <div class="step reveal"><h3>Allow the install</h3><p>Tap the downloaded file. If asked, allow <b>Install unknown apps</b> for your browser or file manager, just this once.</p></div>
+        <div class="step reveal"><h3>Open and sign in</h3><p>If Play Protect asks, choose <b>Install anyway</b>. Then open ToonBound and create your free account.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <span class="kicker"><span class="jp">質問</span>·FAQ</span>
+        <h2 class="display">Good questions</h2>
+      </div>
+      <div class="faq">
+        <details class="reveal"><summary>Is it safe to install?</summary>
+          <p>Yes. Every release is signed with the same ToonBound key, so Android will only accept updates that really come from us. The app needs only internet access. It never asks for contacts, location, SMS or your files, and photos are only read when you choose one to post.</p></details>
+        <details class="reveal"><summary>Why isn't it on Google Play?</summary>
+          <p>It's coming. Until then, this page is the official source. Your account, library and posts carry over when the Play version arrives.</p></details>
+        <details class="reveal"><summary>Which file should I pick?</summary>
+          <p>Almost every phone from the last several years needs the main download (64-bit). If Android says the app isn't compatible, use the 32-bit version instead.</p></details>
+        <details class="reveal"><summary>How do I update?</summary>
+          <p>Download the newest version from this page and install it over the old one. Your data stays, because it lives in your account.</p></details>
+        <details class="reveal"><summary>Can I read chapters in ToonBound?</summary>
+          <p>No, and that's by design. ToonBound helps you find, track, rate and discuss series. Read on official platforms, then come back to log your progress.</p></details>
+        <details class="reveal" id="verify"><summary>How do I verify the download?</summary>
+          <p>Compare the file's SHA-256 checksum with these:<br>
+            64-bit: <span class="hash" data-sha="arm64">loading…</span><br><br>
+            32-bit: <span class="hash" data-sha="arm32">loading…</span><br><br>
+            Signing certificate (SHA-256): <span class="hash" data-cert>loading…</span></p></details>
+      </div>
+    </div>
+  </section>
+
+  <div class="cta band">
+    <div class="halftone"></div>
+    <div class="wrap reveal">
+      <span class="kicker"><span class="jp">さあ</span>·Let's go</span>
+      <h2 class="display">Find your next obsession.</h2>
+      <a class="btn btn-primary dl-big" data-dl data-abi="arm64" href="#">Download for Android</a>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span>© <span id="yr"></span> ToonBound · Manga data from <a href="https://anilist.co" rel="noopener">AniList</a></span>
+    <nav aria-label="Legal">
+      <a href="../#/legal/privacy">Privacy Policy</a>
+      <a href="../#/legal/terms">Terms of Service</a>
+      <a href="../#/account/delete">Delete account</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  // Release info is generated by tool/release_android.mjs.
+  fetch('release.json', { cache: 'no-store' }).then(r => r.json()).then(rel => {
+    const files = rel.files || {};
+    document.querySelectorAll('[data-dl]').forEach(a => {
+      const f = files[a.dataset.abi || 'arm64'];
+      if (f) a.href = f.url;
+    });
+    const main = files.arm64;
+    const meta = document.querySelector('[data-meta]');
+    if (meta && main) meta.textContent = `Version ${rel.version} · ${(main.bytes / 1048576).toFixed(0)} MB · ${new Date(rel.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+    document.querySelectorAll('[data-sha]').forEach(el => { const f = files[el.dataset.sha]; el.textContent = f ? f.sha256 : 'n/a'; });
+    const cert = document.querySelector('[data-cert]'); if (cert) cert.textContent = rel.certSha256 || 'n/a';
+  }).catch(() => {
+    const meta = document.querySelector('[data-meta]'); if (meta) meta.textContent = 'APK';
+  });
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+</script>
+</body>
+</html>
