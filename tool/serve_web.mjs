@@ -2,6 +2,10 @@
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
+import { gzipSync } from 'node:zlib';
+
+// Compressed responses, cached per file version (the app bundle is ~3.7 MB raw).
+const gzCache = new Map();
 
 const root = join(process.cwd(), 'build', 'web');
 const port = Number(process.argv[2] ?? 5173);
@@ -21,7 +25,18 @@ createServer(async (req, res) => {
   } catch { file = join(root, 'index.html'); }
   try {
     const body = await readFile(file);
-    res.writeHead(200, { 'Content-Type': types[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    const type = types[extname(file)] ?? 'application/octet-stream';
+    const headers = { 'Content-Type': type, 'Cache-Control': 'no-cache', Vary: 'Accept-Encoding' };
+    const compressible = /^(text\/|application\/(json|wasm))/.test(type) && body.length > 1024;
+    if (compressible && /\bgzip\b/.test(req.headers['accept-encoding'] ?? '')) {
+      const key = `${file}:${body.length}`;
+      let gz = gzCache.get(key);
+      if (!gz) { gz = gzipSync(body, { level: 9 }); gzCache.set(key, gz); }
+      res.writeHead(200, { ...headers, 'Content-Encoding': 'gzip', 'Content-Length': gz.length });
+      res.end(gz);
+      return;
+    }
+    res.writeHead(200, { ...headers, 'Content-Length': body.length });
     res.end(body);
   } catch { res.writeHead(404).end('Not found'); }
 }).listen(port, 'localhost', () => console.log(`Serving ${root} on http://localhost:${port}`));
