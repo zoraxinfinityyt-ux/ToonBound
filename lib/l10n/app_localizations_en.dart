@@ -198,4 +198,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get badgeLocked => 'Locked';
+
+  @override
+  String get getAndroidApp => 'Get the Android app';
+
+  @override
+  String get getAndroidAppHint => 'Install ToonBound on your phone';
 }

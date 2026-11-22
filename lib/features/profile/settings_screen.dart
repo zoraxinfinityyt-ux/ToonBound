@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/android_app_link.dart';
 import '../../core/env.dart';
 import '../../core/l10n.dart';
 import '../../core/routes.dart';
@@ -134,6 +135,14 @@ class SettingsScreen extends ConsumerWidget {
             },
           ),
           header(l.settingsAbout),
+          if (showAndroidAppLink)
+            ListTile(
+              leading: Icon(Icons.android_rounded, color: c.accent),
+              title: Text(l.getAndroidApp),
+              subtitle: Text(l.getAndroidAppHint),
+              trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+              onTap: openAndroidDownloadPage,
+            ),
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: const Text('ToonBound'),

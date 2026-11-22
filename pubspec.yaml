@@ -51,6 +51,7 @@ dependencies:
   sentry_flutter: ^10.6.0
   flutter_localizations:
     sdk: flutter
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

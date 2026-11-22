@@ -45,10 +45,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsAppearance => '外観';
 
   @override
-  String get themeDark => '墨（ダーク）';
+  String get themeDark => 'ダーク';
 
   @override
-  String get themeLight => '和紙（ライト）';
+  String get themeLight => 'ライト';
 
   @override
   String get themeSystem => 'システム';
@@ -198,4 +198,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get badgeLocked => '未獲得';
+
+  @override
+  String get getAndroidApp => 'Androidアプリを入手';
+
+  @override
+  String get getAndroidAppHint => 'スマホにToonBoundをインストール';
 }

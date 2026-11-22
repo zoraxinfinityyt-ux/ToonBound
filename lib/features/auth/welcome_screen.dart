@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/android_app_link.dart';
 import '../../core/env.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.dart';
@@ -64,6 +65,7 @@ class WelcomeScreen extends ConsumerWidget {
               width: double.infinity,
               child: FilledButton(onPressed: explore, child: const Text('Start exploring')),
             ),
+          if (showAndroidAppLink) const Center(child: GetAndroidAppLink()),
         ],
       ),
     );

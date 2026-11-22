@@ -45,10 +45,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get settingsAppearance => 'रूप-रंग';
 
   @override
-  String get themeDark => 'सुमी (डार्क)';
+  String get themeDark => 'डार्क';
 
   @override
-  String get themeLight => 'वाशी (लाइट)';
+  String get themeLight => 'लाइट';
 
   @override
   String get themeSystem => 'सिस्टम';
@@ -199,4 +199,10 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get badgeLocked => 'लॉक';
+
+  @override
+  String get getAndroidApp => 'Android ऐप पाएँ';
+
+  @override
+  String get getAndroidAppHint => 'अपने फ़ोन पर ToonBound इंस्टॉल करें';
 }

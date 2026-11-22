@@ -5,17 +5,15 @@
   "navLibrary": "本棚",
   "navCommunity": "コミュニティ",
   "navProfile": "プロフィール",
-
   "statusReading": "読んでいる",
   "statusWantToRead": "読みたい",
   "statusCompleted": "読了",
   "statusDropped": "中断",
   "addToLibrary": "本棚に追加",
-
   "settingsTitle": "設定",
   "settingsAppearance": "外観",
-  "themeDark": "墨（ダーク）",
-  "themeLight": "和紙（ライト）",
+  "themeDark": "ダーク",
+  "themeLight": "ライト",
   "themeSystem": "システム",
   "settingsLanguage": "言語",
   "languageSystem": "システムの設定",
@@ -39,7 +37,6 @@
   "signOut": "ログアウト",
   "signOutConfirmTitle": "ログアウトしますか？",
   "signOutConfirmBody": "いつでも再ログインできます。",
-
   "logIn": "ログイン",
   "signUp": "新規登録",
   "createAccount": "アカウントを作成",
@@ -53,7 +50,6 @@
   "agreeTermsAnd": "・",
   "agreeTermsSuffix": "",
   "acceptTermsError": "アカウントを作成するには規約に同意してください",
-
   "tryAgain": "もう一度試す",
   "retry": "再試行",
   "cancel": "キャンセル",
@@ -62,10 +58,11 @@
   "somethingWentWrong": "問題が発生しました",
   "notFound": "見つかりません",
   "seeAll": "すべて見る",
-
   "badgeTierBronze": "ブロンズ",
   "badgeTierSilver": "シルバー",
   "badgeTierGold": "ゴールド",
   "badgeTierInk": "墨",
-  "badgeLocked": "未獲得"
+  "badgeLocked": "未獲得",
+  "getAndroidApp": "Androidアプリを入手",
+  "getAndroidAppHint": "スマホにToonBoundをインストール"
 }

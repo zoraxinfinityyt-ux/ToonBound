@@ -477,6 +477,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Locked'**
   String get badgeLocked;
+
+  /// No description provided for @getAndroidApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Get the Android app'**
+  String get getAndroidApp;
+
+  /// No description provided for @getAndroidAppHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Install ToonBound on your phone'**
+  String get getAndroidAppHint;
 }
 
 class _AppLocalizationsDelegate

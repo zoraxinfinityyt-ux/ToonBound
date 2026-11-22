@@ -5,13 +5,11 @@
   "navLibrary": "Library",
   "navCommunity": "Community",
   "navProfile": "Profile",
-
   "statusReading": "Reading",
   "statusWantToRead": "Want to Read",
   "statusCompleted": "Completed",
   "statusDropped": "Dropped",
   "addToLibrary": "Add to Library",
-
   "settingsTitle": "Settings",
   "settingsAppearance": "Appearance",
   "themeDark": "Sumi (dark)",
@@ -25,7 +23,13 @@
   "changePassword": "Change password",
   "changePasswordHint": "We'll email you a secure reset link",
   "resetLinkSent": "Reset link sent to {email}",
-  "@resetLinkSent": {"placeholders": {"email": {"type": "String"}}},
+  "@resetLinkSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
   "settingsModeration": "Moderation",
   "moderationQueue": "Moderation queue",
   "moderationQueueHint": "Review reported posts and profiles",
@@ -40,7 +44,6 @@
   "signOut": "Sign out",
   "signOutConfirmTitle": "Sign out?",
   "signOutConfirmBody": "You can sign back in anytime.",
-
   "logIn": "Log in",
   "signUp": "Sign up",
   "createAccount": "Create an account",
@@ -54,7 +57,6 @@
   "agreeTermsAnd": " and ",
   "agreeTermsSuffix": "",
   "acceptTermsError": "Please accept the terms to create an account",
-
   "tryAgain": "Try again",
   "retry": "Retry",
   "cancel": "Cancel",
@@ -63,10 +65,11 @@
   "somethingWentWrong": "Something went wrong",
   "notFound": "Not found",
   "seeAll": "See all",
-
   "badgeTierBronze": "Bronze",
   "badgeTierSilver": "Silver",
   "badgeTierGold": "Gold",
   "badgeTierInk": "Ink",
-  "badgeLocked": "Locked"
+  "badgeLocked": "Locked",
+  "getAndroidApp": "Get the Android app",
+  "getAndroidAppHint": "Install ToonBound on your phone"
 }

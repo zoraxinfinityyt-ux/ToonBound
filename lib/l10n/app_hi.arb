@@ -5,17 +5,15 @@
   "navLibrary": "लाइब्रेरी",
   "navCommunity": "समुदाय",
   "navProfile": "प्रोफ़ाइल",
-
   "statusReading": "पढ़ रहे हैं",
   "statusWantToRead": "पढ़ना है",
   "statusCompleted": "पूरा हुआ",
   "statusDropped": "छोड़ दिया",
   "addToLibrary": "लाइब्रेरी में जोड़ें",
-
   "settingsTitle": "सेटिंग्स",
   "settingsAppearance": "रूप-रंग",
-  "themeDark": "सुमी (डार्क)",
-  "themeLight": "वाशी (लाइट)",
+  "themeDark": "डार्क",
+  "themeLight": "लाइट",
   "themeSystem": "सिस्टम",
   "settingsLanguage": "भाषा",
   "languageSystem": "सिस्टम डिफ़ॉल्ट",
@@ -39,7 +37,6 @@
   "signOut": "साइन आउट",
   "signOutConfirmTitle": "साइन आउट करें?",
   "signOutConfirmBody": "आप कभी भी फिर से साइन इन कर सकते हैं।",
-
   "logIn": "लॉग इन",
   "signUp": "साइन अप",
   "createAccount": "खाता बनाएँ",
@@ -53,7 +50,6 @@
   "agreeTermsAnd": " और ",
   "agreeTermsSuffix": " से सहमत हूँ",
   "acceptTermsError": "खाता बनाने के लिए कृपया शर्तें स्वीकार करें",
-
   "tryAgain": "फिर से कोशिश करें",
   "retry": "दोबारा",
   "cancel": "रद्द करें",
@@ -62,10 +58,11 @@
   "somethingWentWrong": "कुछ गलत हो गया",
   "notFound": "नहीं मिला",
   "seeAll": "सभी देखें",
-
   "badgeTierBronze": "कांस्य",
   "badgeTierSilver": "रजत",
   "badgeTierGold": "स्वर्ण",
   "badgeTierInk": "स्याही",
-  "badgeLocked": "लॉक"
+  "badgeLocked": "लॉक",
+  "getAndroidApp": "Android ऐप पाएँ",
+  "getAndroidAppHint": "अपने फ़ोन पर ToonBound इंस्टॉल करें"
 }
