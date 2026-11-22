@@ -94,6 +94,7 @@ class _ProfileViewState extends ConsumerState<ProfileView> with SingleTickerProv
     final c = context.mv;
     final p = widget.profile;
     final stats = ref.watch(profileStatsProvider(p.id));
+    final blocked = !widget.isMe && ref.watch(isBlockedProvider(p.id));
     return Scaffold(
       body: NestedScrollView(
         headerSliverBuilder: (_, _) => [
@@ -112,12 +113,47 @@ class _ProfileViewState extends ConsumerState<ProfileView> with SingleTickerProv
               else
                 PopupMenuButton<String>(
                   tooltip: 'More',
-                  onSelected: (_) => showReportSheet(context, ref, ReportTarget.profile, p.id),
-                  itemBuilder: (_) => const [PopupMenuItem(value: 'report', child: Text('Report profile'))],
+                  onSelected: (v) {
+                    switch (v) {
+                      case 'report':
+                        showReportSheet(context, ref, ReportTarget.profile, p.id);
+                      case 'block':
+                        blockUser(context, ref, p);
+                      case 'unblock':
+                        unblockUser(context, ref, p);
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(value: 'report', child: Text('Report profile')),
+                    if (blocked)
+                      PopupMenuItem(value: 'unblock', child: Text('Unblock @${p.username}'))
+                    else
+                      PopupMenuItem(value: 'block', child: Text('Block @${p.username}')),
+                  ],
                 ),
             ],
           ),
-          SliverToBoxAdapter(child: MaxWidth(child: _ProfileHeader(profile: p, isMe: widget.isMe, stats: stats.value))),
+          SliverToBoxAdapter(child: MaxWidth(child: _ProfileHeader(profile: p, isMe: widget.isMe, stats: stats.value, blocked: blocked))),
+          if (blocked)
+            SliverToBoxAdapter(
+              child: MaxWidth(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(Space.gutter, 0, Space.gutter, Space.md),
+                  child: Panel(
+                    borderColor: context.mv.danger.withValues(alpha: 0.5),
+                    child: Row(children: [
+                      Icon(Icons.block_rounded, color: context.mv.danger),
+                      const SizedBox(width: Space.md),
+                      Expanded(
+                        child: Text("You've blocked @${p.username}. Their reviews and posts are hidden from you.",
+                            style: context.text.bodySmall?.copyWith(color: context.mv.ink)),
+                      ),
+                      TextButton(onPressed: () => unblockUser(context, ref, p), child: const Text('Unblock')),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
           SliverToBoxAdapter(
             child: MaxWidth(
               child: TabBar(
@@ -150,10 +186,11 @@ class _ProfileViewState extends ConsumerState<ProfileView> with SingleTickerProv
 }
 
 class _ProfileHeader extends ConsumerWidget {
-  const _ProfileHeader({required this.profile, required this.isMe, this.stats});
+  const _ProfileHeader({required this.profile, required this.isMe, this.stats, this.blocked = false});
   final Profile profile;
   final bool isMe;
   final ProfileStats? stats;
+  final bool blocked;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -201,7 +238,7 @@ class _ProfileHeader extends ConsumerWidget {
             if (isMe)
               OutlinedButton.icon(onPressed: () => Routes.editProfile(context), icon: const Icon(Icons.edit_outlined, size: 16), label: const Text('Edit profile'))
             else
-              _FollowButton(targetId: p.id),
+              if (!blocked) _FollowButton(targetId: p.id),
           ]),
         ]),
       ),

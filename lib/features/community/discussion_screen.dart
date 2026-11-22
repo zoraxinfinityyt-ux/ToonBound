@@ -136,6 +136,8 @@ class _DiscussionScreenState extends ConsumerState<DiscussionScreen> {
                       const Spacer(),
                       ContentMenu(
                         ownerId: d.userId,
+                        owner: d.author,
+                        onBlocked: () => context.canPop() ? context.pop() : context.go('/community'),
                         target: ReportTarget.discussion,
                         id: d.id,
                         onShare: () => shareText(context, '"${d.title}" — a discussion on ToonBound', '/discussion/${d.id}'),
@@ -249,7 +251,7 @@ class _ReplyTile extends StatelessWidget {
             author: reply.author,
             time: reply.createdAt,
             edited: reply.updatedAt.difference(reply.createdAt).inMinutes > 1,
-            trailing: ContentMenu(ownerId: reply.userId, target: ReportTarget.reply, id: reply.id, onEdit: onEdit, onDelete: onDelete),
+            trailing: ContentMenu(ownerId: reply.userId, owner: reply.author, target: ReportTarget.reply, id: reply.id, onEdit: onEdit, onDelete: onDelete),
           ),
           if (parent != null)
             Padding(

@@ -62,7 +62,8 @@ flutter pub get
 2. **SQL Editor** → run `supabase/migrations/0001_init.sql` (tables, RLS, triggers, the `avatars`
    storage bucket, realtime for notifications), then `0002_hardening.sql` (locks trigger functions out of
    the RPC API, faster RLS policies, extra indexes), then `0003_counters_do_not_mark_edited.sql`
-   (likes/replies no longer bump `updated_at`, so posts don't show as "edited"). If the project holds tables from an older
+   (likes/replies no longer bump `updated_at`, so posts don't show as "edited"), then
+   `0004_blocks_and_account_deletion.sql` (user blocking enforced by RLS, and `delete_my_account()`). If the project holds tables from an older
    incompatible earlier build, `supabase/reset_previous_schema.sql` drops them first (destructive).
 3. **Authentication → URL Configuration**
    - *Site URL*: your web origin (e.g. `http://localhost:5173` in development).
@@ -80,9 +81,24 @@ flutter run -d windows --dart-define-from-file=env.json # desktop
 Without `env.json` the app runs in **browse-only mode**: discovery and manga details work,
 community features show a clear "backend not connected" state.
 
-### 4. Moderation
+### 4. Moderation & safety
 Promote a moderator in SQL: `update profiles set role = 'moderator' where username = '…';`
 Moderators can hide/remove content (`moderation_status`) and review the `reports` table.
+
+- **Blocking:** users block others from the ⋯ menu on posts or profiles. The database hides
+  blocked users' reviews, discussions and replies (RLS), drops their notifications and removes
+  follows in both directions. Manage in Settings → Blocked readers.
+- **Account deletion:** Settings → Delete account, or the public page `/#/account/delete`
+  (use this URL in the Play Console's "Delete account URL" field). It removes avatar files via
+  the Storage API, then `delete_my_account()` deletes the auth user and everything cascades.
+
+### 5. App icon & splash
+Source artwork lives in `assets/branding/` (`icon.png`, `icon_foreground.png`, `splash.png`).
+After changing it, regenerate:
+```
+dart run flutter_launcher_icons
+dart run flutter_native_splash:create
+```
 
 ## Testing
 ```

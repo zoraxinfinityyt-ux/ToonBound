@@ -1,0 +1,30 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@900&display=block" rel="stylesheet">
+<style>
+  html, body { margin: 0; background: transparent; }
+  .canvas { width: 1024px; height: 1024px; position: relative; overflow: hidden; }
+  /* Full-bleed icon: vermilion seal with ink kanji, screentone in one corner. */
+  .full { background: #FF4B36; }
+  .tone { position: absolute; inset: 0;
+    background-image: radial-gradient(circle, rgba(20,5,4,.22) 30%, transparent 32%);
+    background-size: 34px 34px;
+    -webkit-mask-image: linear-gradient(135deg, transparent 52%, #000 100%);
+            mask-image: linear-gradient(135deg, transparent 52%, #000 100%); }
+  .frame { position: absolute; inset: 70px; border: 22px solid #140504; border-radius: 64px; }
+  .kanji { position: absolute; inset: 0; display: grid; place-items: center;
+    font-family: 'Noto Sans JP', sans-serif; font-weight: 900; color: #140504; line-height: 1; }
+  .full .kanji { font-size: 620px; padding-top: 10px; }
+  /* Adaptive foreground: content kept inside the 66% safe zone. */
+  .fg .frame { inset: 214px; border-width: 15px; border-radius: 44px; }
+  .fg .kanji { font-size: 410px; padding-top: 6px; }
+  /* Splash: rounded seal on transparent, shown on the dark launch screen. */
+  .splash .seal { position: absolute; inset: 192px; background: #FF4B36; border-radius: 120px; overflow: hidden; }
+  .splash .frame { inset: 44px; border-width: 15px; border-radius: 80px; }
+  .splash .kanji { font-size: 420px; padding-top: 6px; }
+</style></head>
+<body>
+  <div id="full" class="canvas full"><div class="tone"></div><div class="frame"></div><div class="kanji">漫</div></div>
+  <div id="fg" class="canvas fg"><div class="frame"></div><div class="kanji">漫</div></div>
+  <div id="splash" class="canvas splash"><div class="seal"><div class="tone"></div><div class="frame"></div><div class="kanji">漫</div></div></div>
+</body></html>

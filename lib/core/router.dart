@@ -20,11 +20,12 @@ import '../features/profile/edit_profile_screen.dart';
 import '../features/profile/follows_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/profile/settings_screen.dart';
+import '../features/profile/account_screens.dart';
 import '../features/reviews/review_screens.dart';
 import '../features/shell/app_shell.dart';
 import '../state/providers.dart';
 
-const _protected = ['/write-review', '/new-discussion', '/notifications', '/settings/profile', '/onboarding'];
+const _protected = ['/write-review', '/new-discussion', '/notifications', '/settings/profile', '/settings/blocked', '/onboarding'];
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier(0);
@@ -45,7 +46,8 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       if (s.recovering && loc != '/auth/reset') return '/auth/reset';
 
-      final isAuthPage = loc.startsWith('/auth') || loc == '/welcome';
+      // Pages that must open directly, even on a first visit (the deletion page is linked from Google Play).
+      final isAuthPage = loc.startsWith('/auth') || loc == '/welcome' || loc == '/account/delete';
       if (s.phase == SessionPhase.guest) {
         if (!ref.read(welcomeSeenProvider) && !isAuthPage) return '/welcome';
         final needsAuth = _protected.any(loc.startsWith) || loc.endsWith('/edit');
@@ -138,6 +140,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(path: '/settings/profile', builder: (_, _) => const EditProfileScreen()),
+      GoRoute(path: '/settings/blocked', builder: (_, _) => const BlockedUsersScreen()),
+      // Public on purpose: linked from the Play Store listing as the account-deletion page.
+      GoRoute(path: '/account/delete', builder: (_, _) => const DeleteAccountScreen()),
     ],
   );
 });

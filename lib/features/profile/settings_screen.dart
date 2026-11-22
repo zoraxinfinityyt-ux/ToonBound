@@ -82,6 +82,19 @@ class SettingsScreen extends ConsumerWidget {
                 }
               },
             ),
+            header('Privacy & safety'),
+            ListTile(
+              leading: const Icon(Icons.block_rounded),
+              title: const Text('Blocked readers'),
+              subtitle: const Text('People whose posts you have hidden'),
+              onTap: () => context.push('/settings/blocked'),
+            ),
+            ListTile(
+              leading: Icon(Icons.delete_forever_outlined, color: c.danger),
+              title: Text('Delete account', style: TextStyle(color: c.danger)),
+              subtitle: const Text('Permanently remove your account and data'),
+              onTap: () => context.push('/account/delete'),
+            ),
           ] else if (Env.hasBackend) ...[
             header('Account'),
             ListTile(leading: const Icon(Icons.login_rounded), title: const Text('Sign in'), onTap: () => Routes.login(context)),

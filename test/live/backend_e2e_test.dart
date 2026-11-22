@@ -64,6 +64,7 @@ void main() {
     final db = Supabase.instance.client;
     final uid = db.auth.currentUser!.id;
     await db.from('follows').delete().eq('follower_id', uid);
+    await db.from('blocks').delete().eq('blocker_id', uid);
     await db.from('review_likes').delete().eq('user_id', uid);
     await db.from('discussion_likes').delete().eq('user_id', uid);
     await db.from('reply_likes').delete().eq('user_id', uid);
@@ -346,6 +347,33 @@ void main() {
     expect(reviews.single.likeCount, 1);
     final recent = await c.read(reviewRepoProvider).list(sort: ReviewSort.recent, pageSize: 5);
     expect(recent.first.manga?.id, berserk.id);
+  }, skip: !enabled);
+
+  test('12b. blocking hides content, removes follows, and unblocking restores it', () async {
+    await signInAs(_email2, _pass2);
+    final profiles = c.read(profileRepoProvider);
+    final discussions = c.read(discussionRepoProvider);
+    final reviews = c.read(reviewRepoProvider);
+    expect(await profiles.isFollowing(uid1), isTrue, reason: 'set up in step 9');
+
+    final author = await profiles.byId(uid1);
+    await c.read(blockedUsersProvider.notifier).block(author);
+    expect(c.read(isBlockedProvider(uid1)), isTrue);
+    expect((await profiles.blockedProfiles()).single.id, uid1);
+
+    // Their content is filtered out by RLS for the blocker.
+    expect((await discussions.list(sort: DiscussionSort.latest)).map((d) => d.id), isNot(contains(created['discussion'])));
+    await expectLater(discussions.get(created['discussion']!),
+        throwsA(isA<AppException>().having((e) => e.kind, 'kind', AppErrorKind.notFound)));
+    expect(await reviews.list(mangaId: berserk.id), isEmpty);
+    expect((await discussions.replies(created['discussion']!)).map((r) => r.userId), isNot(contains(uid1)));
+    // Blocking removed the follow in both directions.
+    expect(await profiles.isFollowing(uid1), isFalse);
+
+    await c.read(blockedUsersProvider.notifier).unblock(uid1);
+    expect(c.read(isBlockedProvider(uid1)), isFalse);
+    expect((await discussions.get(created['discussion']!)).id, created['discussion']);
+    expect((await reviews.list(mangaId: berserk.id)).single.userId, uid1);
   }, skip: !enabled);
 
   test('13. cleanup: owners delete their content; counters stay consistent', () async {

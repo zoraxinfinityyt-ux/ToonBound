@@ -587,7 +587,52 @@ class FollowNotifier extends AsyncNotifier<bool> {
 
 final followProvider = AsyncNotifierProvider.autoDispose.family<FollowNotifier, bool, String>(FollowNotifier.new);
 
-final followListProvider = FutureProvider.autoDispose.family<List<Profile>, ({String userId, bool followers})>(
+/// IDs of readers the current user has blocked.
+class BlockedUsers extends AsyncNotifier<List<Profile>> {
+  @override
+  Future<List<Profile>> build() {
+    final uid = ref.watch(uidProvider);
+    if (uid == null) return Future.value(const []);
+    return ref.read(profileRepoProvider).blockedProfiles();
+  }
+
+  bool isBlocked(String userId) => (state.value ?? const []).any((p) => p.id == userId);
+
+  Future<void> block(Profile p) async {
+    await ref.read(profileRepoProvider).block(p.id);
+    state = AsyncData([p, ...?state.value?.where((x) => x.id != p.id)]);
+    _refreshContent(p.id);
+  }
+
+  Future<void> unblock(String userId) async {
+    await ref.read(profileRepoProvider).unblock(userId);
+    state = AsyncData((state.value ?? const <Profile>[]).where((x) => x.id != userId).toList());
+    _refreshContent(userId);
+  }
+
+  /// Feeds are filtered server-side (RLS), so re-fetch anything that may
+  /// include or exclude this person's posts.
+  void _refreshContent(String userId) {
+    ref.invalidate(reviewsFeedProvider);
+    ref.invalidate(discussionsFeedProvider);
+    ref.invalidate(recentReviewsProvider);
+    ref.invalidate(hotDiscussionsProvider);
+    ref.invalidate(discussionProvider);
+    ref.invalidate(repliesProvider);
+    ref.invalidate(reviewProvider);
+    ref.invalidate(followProvider(userId));
+    ref.invalidate(profileStatsProvider(userId));
+    final me = ref.read(uidProvider);
+    if (me != null) ref.invalidate(profileStatsProvider(me));
+  }
+}
+
+final blockedUsersProvider = AsyncNotifierProvider<BlockedUsers, List<Profile>>(BlockedUsers.new);
+
+final isBlockedProvider = Provider.family<bool, String>(
+    (ref, userId) => (ref.watch(blockedUsersProvider).value ?? const []).any((p) => p.id == userId));
+
+final followListProvider =FutureProvider.autoDispose.family<List<Profile>, ({String userId, bool followers})>(
     (ref, a) => ref.watch(profileRepoProvider).followList(a.userId, followers: a.followers));
 
 // -----------------------------------------------------------------------------

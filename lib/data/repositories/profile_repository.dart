@@ -118,6 +118,43 @@ class ProfileRepository {
   Future<void> unfollow(String targetId) => guard(
       () => sb.from('follows').delete().eq('follower_id', requireUid()).eq('following_id', targetId));
 
+  // Blocking ---------------------------------------------------------------
+
+  Future<List<Profile>> blockedProfiles() => guard(() async {
+        final rows = await sb
+            .from('blocks')
+            .select('p:profiles!blocks_blocked_id_fkey($kProfileColumns)')
+            .eq('blocker_id', requireUid())
+            .order('created_at', ascending: false);
+        return rows.where((r) => r['p'] != null).map((r) => Profile.fromJson(r['p'] as Map<String, dynamic>)).toList();
+      });
+
+  Future<void> block(String userId) => guard(() async {
+        try {
+          await sb.from('blocks').insert({'blocker_id': requireUid(), 'blocked_id': userId});
+        } on PostgrestException catch (e) {
+          if (e.code != '23505') rethrow; // already blocked
+        }
+      });
+
+  Future<void> unblock(String userId) =>
+      guard(() => sb.from('blocks').delete().eq('blocker_id', requireUid()).eq('blocked_id', userId));
+
+  // Account deletion -------------------------------------------------------
+
+  /// Permanently deletes the signed-in account and everything it owns.
+  /// Avatar files go first (Storage API), then the database cascade runs.
+  Future<void> deleteAccount() => guard(() async {
+        final uid = requireUid();
+        final bucket = sb.storage.from('avatars');
+        final files = await bucket.list(path: uid);
+        if (files.isNotEmpty) {
+          await bucket.remove([for (final f in files) '$uid/${f.name}']);
+        }
+        await sb.rpc('delete_my_account');
+        await sb.auth.signOut();
+      });
+
   Future<List<Profile>> followList(String userId, {required bool followers}) => guard(() async {
         final rows = followers
             ? await sb

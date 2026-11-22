@@ -203,13 +203,19 @@ class RatingPill extends StatelessWidget {
 
 /// Overflow menu for user-generated content.
 class ContentMenu extends ConsumerWidget {
-  const ContentMenu({super.key, required this.ownerId, required this.target, required this.id, this.onEdit, this.onDelete, this.onShare});
+  const ContentMenu({super.key, required this.ownerId, required this.target, required this.id, this.owner, this.onEdit, this.onDelete, this.onShare, this.onBlocked});
   final String ownerId;
   final ReportTarget target;
   final String id;
+
+  /// Author of the content; enables "Block @username".
+  final Profile? owner;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
   final VoidCallback? onShare;
+
+  /// Called after the author is blocked (e.g. to leave a thread that is now hidden).
+  final VoidCallback? onBlocked;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -227,6 +233,12 @@ class ContentMenu extends ConsumerWidget {
             onShare?.call();
           case 'report':
             showReportSheet(context, ref, target, id);
+          case 'block':
+            if (owner != null) {
+              blockUser(context, ref, owner!).then((ok) {
+                if (ok) onBlocked?.call();
+              });
+            }
         }
       },
       itemBuilder: (_) => [
@@ -234,8 +246,42 @@ class ContentMenu extends ConsumerWidget {
         if (mine && onEdit != null) const PopupMenuItem(value: 'edit', child: _MenuRow(Icons.edit_outlined, 'Edit')),
         if (mine && onDelete != null) const PopupMenuItem(value: 'delete', child: _MenuRow(Icons.delete_outline, 'Delete')),
         if (!mine) const PopupMenuItem(value: 'report', child: _MenuRow(Icons.flag_outlined, 'Report')),
+        if (!mine && owner != null)
+          PopupMenuItem(value: 'block', child: _MenuRow(Icons.block_rounded, 'Block @${owner!.username}')),
       ],
     );
+  }
+}
+
+/// Confirms and blocks [p]: their posts disappear for you and they can no
+/// longer notify you. Returns true when the block went through.
+Future<bool> blockUser(BuildContext context, WidgetRef ref, Profile p) async {
+  if (!await requireAuth(context, ref, reason: 'to block readers')) return false;
+  if (!context.mounted) return false;
+  final ok = await confirm(
+    context,
+    title: 'Block @${p.username}?',
+    message: "You won't see their reviews, discussions or replies, and they can't send you notifications. "
+        "Any follow between you is removed. They aren't told. You can unblock them in Settings.",
+    action: 'Block',
+  );
+  if (!ok) return false;
+  try {
+    await ref.read(blockedUsersProvider.notifier).block(p);
+    if (context.mounted) showSnack(context, 'Blocked @${p.username}');
+    return true;
+  } catch (e) {
+    if (context.mounted) showError(context, e);
+    return false;
+  }
+}
+
+Future<void> unblockUser(BuildContext context, WidgetRef ref, Profile p) async {
+  try {
+    await ref.read(blockedUsersProvider.notifier).unblock(p.id);
+    if (context.mounted) showSnack(context, 'Unblocked @${p.username}');
+  } catch (e) {
+    if (context.mounted) showError(context, e);
   }
 }
 
@@ -271,6 +317,7 @@ class ReviewCard extends ConsumerWidget {
             RatingPill(r.rating),
             ContentMenu(
               ownerId: r.userId,
+              owner: r.author,
               target: ReportTarget.review,
               id: r.id,
               onShare: () => shareText(context, 'Review of ${r.manga?.displayTitle ?? 'a manga'} on ToonBound: "${r.title}"', '/review/${r.id}'),
