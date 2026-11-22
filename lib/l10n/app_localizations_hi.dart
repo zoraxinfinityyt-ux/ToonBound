@@ -205,4 +205,11 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get getAndroidAppHint => 'अपने फ़ोन पर ToonBound इंस्टॉल करें';
+
+  @override
+  String get supportToonBound => 'ToonBound को सपोर्ट करें';
+
+  @override
+  String get supportToonBoundHint =>
+      'डेवलपर को टिप दें और ToonBound को मुफ़्त और विज्ञापन-मुक्त रखने में मदद करें';
 }

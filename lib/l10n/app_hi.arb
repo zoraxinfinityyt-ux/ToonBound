@@ -64,5 +64,7 @@
   "badgeTierInk": "स्याही",
   "badgeLocked": "लॉक",
   "getAndroidApp": "Android ऐप पाएँ",
-  "getAndroidAppHint": "अपने फ़ोन पर ToonBound इंस्टॉल करें"
+  "getAndroidAppHint": "अपने फ़ोन पर ToonBound इंस्टॉल करें",
+  "supportToonBound": "ToonBound को सपोर्ट करें",
+  "supportToonBoundHint": "डेवलपर को टिप दें और ToonBound को मुफ़्त और विज्ञापन-मुक्त रखने में मदद करें"
 }

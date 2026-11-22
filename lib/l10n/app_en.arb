@@ -71,5 +71,7 @@
   "badgeTierInk": "Ink",
   "badgeLocked": "Locked",
   "getAndroidApp": "Get the Android app",
-  "getAndroidAppHint": "Install ToonBound on your phone"
+  "getAndroidAppHint": "Install ToonBound on your phone",
+  "supportToonBound": "Support ToonBound",
+  "supportToonBoundHint": "Tip the developer and help keep ToonBound free and ad-free"
 }

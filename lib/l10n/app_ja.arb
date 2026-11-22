@@ -64,5 +64,7 @@
   "badgeTierInk": "墨",
   "badgeLocked": "未獲得",
   "getAndroidApp": "Androidアプリを入手",
-  "getAndroidAppHint": "スマホにToonBoundをインストール"
+  "getAndroidAppHint": "スマホにToonBoundをインストール",
+  "supportToonBound": "ToonBoundを応援する",
+  "supportToonBoundHint": "開発者にチップを送って、ToonBoundを無料・広告なしに保つ手助けを"
 }

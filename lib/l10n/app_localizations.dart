@@ -489,6 +489,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Install ToonBound on your phone'**
   String get getAndroidAppHint;
+
+  /// No description provided for @supportToonBound.
+  ///
+  /// In en, this message translates to:
+  /// **'Support ToonBound'**
+  String get supportToonBound;
+
+  /// No description provided for @supportToonBoundHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tip the developer and help keep ToonBound free and ad-free'**
+  String get supportToonBoundHint;
 }
 
 class _AppLocalizationsDelegate

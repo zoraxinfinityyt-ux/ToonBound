@@ -6,6 +6,7 @@ import '../../core/android_app_link.dart';
 import '../../core/env.dart';
 import '../../core/l10n.dart';
 import '../../core/routes.dart';
+import '../../core/support_link.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../state/providers.dart';
@@ -135,6 +136,14 @@ class SettingsScreen extends ConsumerWidget {
             },
           ),
           header(l.settingsAbout),
+          if (showSupportLink)
+            ListTile(
+              leading: Icon(Icons.favorite_rounded, color: c.accent),
+              title: Text(l.supportToonBound),
+              subtitle: Text(l.supportToonBoundHint),
+              trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+              onTap: openSupportPage,
+            ),
           if (showAndroidAppLink)
             ListTile(
               leading: Icon(Icons.android_rounded, color: c.accent),
