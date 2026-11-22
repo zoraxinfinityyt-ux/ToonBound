@@ -11,6 +11,7 @@ import 'package:hondana/data/models/social.dart';
 import 'package:hondana/features/auth/auth_screens.dart';
 import 'package:hondana/features/library/library_screen.dart';
 import 'package:hondana/state/recommendations.dart';
+import 'package:hondana/widgets/manga_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Map<String, dynamic> _media(int id, {String title = 'Title', List<String> genres = const ['Action'], int score = 80}) => {
@@ -101,11 +102,24 @@ void main() {
       expect(a.clearedFilters().activeFilterCount, 0);
     });
 
+    test('light novels are hidden from curated/browse lists but not from search or an explicit type', () {
+      expect(const MangaQuery().toVariables()['formatNotIn'], ['NOVEL']);
+      expect(const MangaQuery().toInlineArgs(), contains('format_not_in: [NOVEL]'));
+      expect(const MangaQuery(search: 'monogatari').toVariables().containsKey('formatNotIn'), isFalse);
+      expect(const MangaQuery(type: MangaType.novel).toVariables().containsKey('formatNotIn'), isFalse);
+      expect(const MangaQuery(type: MangaType.novel).toVariables()['format'], 'NOVEL');
+    });
+
     test('inline args never include user strings', () {
       final s = DiscoveryCollection.hiddenGems.query!.toInlineArgs();
       expect(s, contains('averageScore_greater: 78'));
       expect(s, contains('isAdult: false'));
     });
+  });
+
+  test('grid card height fits a 2:3 cover plus title block', () {
+    // 2 columns in 350px with 12px spacing → 169px wide covers.
+    expect(mangaCardExtent(350, 2), closeTo(169 * 1.5 + 62, 0.01));
   });
 
   group('Library view', () {

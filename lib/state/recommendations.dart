@@ -72,7 +72,8 @@ final recommendationsProvider = FutureProvider.autoDispose<Recommendations>((ref
   return Recommendations(
     items: ranked.take(16).toList(),
     personalized: true,
-    becauseOf: seeds.isNotEmpty ? seeds.first.displayTitle : null,
+    // Seeds from onboarding favourites carry only an id; never show a blank title.
+    becauseOf: seeds.map((m) => m.displayTitle.trim()).where((t) => t.isNotEmpty).firstOrNull,
     topGenres: topGenres,
   );
 });

@@ -235,23 +235,39 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               else
                 ReorderableListView(
                   shrinkWrap: true,
-                  buildDefaultDragHandles: true,
+                  // Explicit handle: the default one overlapped the remove button on web/desktop.
+                  buildDefaultDragHandles: false,
                   physics: const NeverScrollableScrollPhysics(),
                   onReorderItem: (a, b) => setState(() {
                     _favorites!.insert(b, _favorites!.removeAt(a));
                   }),
                   children: [
-                    for (final m in _favorites!)
+                    for (final (i, m) in _favorites!.indexed)
                       ListTile(
                         key: ValueKey(m.id),
                         contentPadding: EdgeInsets.zero,
                         leading: SizedBox(width: 36, child: MangaCover(manga: m, memWidth: 72)),
                         title: Text(m.displayTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
-                        trailing: IconButton(
-                          tooltip: 'Remove',
-                          onPressed: () => setState(() => _favorites!.remove(m)),
-                          icon: const Icon(Icons.close),
-                        ),
+                        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                          IconButton(
+                            tooltip: 'Remove',
+                            onPressed: () => setState(() => _favorites!.remove(m)),
+                            icon: const Icon(Icons.close),
+                          ),
+                          ReorderableDragStartListener(
+                            index: i,
+                            child: Tooltip(
+                              message: 'Drag to reorder',
+                              child: MouseRegion(
+                                cursor: SystemMouseCursors.grab,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(8),
+                                  child: Icon(Icons.drag_indicator_rounded, color: c.inkFaint),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ]),
                       ),
                   ],
                 ),

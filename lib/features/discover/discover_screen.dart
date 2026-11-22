@@ -38,7 +38,7 @@ class DiscoverScreen extends ConsumerWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const Kicker('Discover', jp: '探索'),
                     const SizedBox(height: Space.sm),
-                    Text('EXPLORE THE VERSE', style: MvType.display(c.ink, size: 40)),
+                    Text('WHAT TO READ NEXT', style: MvType.display(c.ink, size: 40)),
                     const SizedBox(height: Space.lg),
                     _SearchEntry(onTap: () => Routes.search(context)),
                     const SizedBox(height: Space.md),

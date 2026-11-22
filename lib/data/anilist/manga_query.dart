@@ -178,9 +178,14 @@ class MangaQuery {
       if (minPopularity != null) 'minPopularity': minPopularity,
       if (maxPopularity != null) 'maxPopularity': maxPopularity,
       if (maxChapters != null) 'maxChapters': maxChapters,
+      if (excludesNovels) 'formatNotIn': const ['NOVEL'],
       'sort': sortApi,
     };
   }
+
+  /// AniList files prose light novels under MANGA. Curated lists and browsing
+  /// hide them unless the user picks a type; a title search still finds them.
+  bool get excludesNovels => type == null && !hasSearch;
 
   /// For aliased multi-shelf queries (values are enums/ints, so inlining is safe).
   String toInlineArgs() {
@@ -188,6 +193,7 @@ class MangaQuery {
     if (status != null) parts.add('status: ${status!.api}');
     if (type?.format != null) parts.add('format: ${type!.format}');
     if (type?.country != null) parts.add('countryOfOrigin: ${type!.country}');
+    if (excludesNovels) parts.add('format_not_in: [NOVEL]');
     if (minScore != null) parts.add('averageScore_greater: $minScore');
     if (minPopularity != null) parts.add('popularity_greater: $minPopularity');
     if (maxPopularity != null) parts.add('popularity_lesser: $maxPopularity');

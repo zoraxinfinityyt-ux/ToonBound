@@ -207,6 +207,13 @@ class MangaRail extends StatelessWidget {
   }
 }
 
+/// Height of a [MangaCard] in a grid: a 2:3 cover plus room for a two-line
+/// title and a subtitle, so rows fit their content instead of leaving gaps.
+double mangaCardExtent(double width, int cols, {double spacing = Space.md}) {
+  final itemW = (width - spacing * (cols - 1)) / cols;
+  return itemW * 1.5 + 62;
+}
+
 /// Sliver grid of covers that adapts its column count to the width.
 class SliverMangaGrid extends StatelessWidget {
   const SliverMangaGrid({super.key, required this.items, this.heroPrefix = 'grid', this.statusFor});
@@ -226,7 +233,7 @@ class SliverMangaGrid extends StatelessWidget {
         sliver: SliverGrid(
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: cols,
-            childAspectRatio: 0.5,
+            mainAxisExtent: mangaCardExtent(w - side * 2, cols),
             crossAxisSpacing: Space.md,
             mainAxisSpacing: Space.lg,
           ),

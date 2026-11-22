@@ -82,7 +82,8 @@ class CoverGridSkeleton extends StatelessWidget {
         padding: const EdgeInsets.all(Space.gutter),
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: cols,
-          childAspectRatio: 0.52,
+          // Matches mangaCardExtent() so the skeleton has the real grid's rhythm.
+          mainAxisExtent: (c.maxWidth - Space.gutter * 2 - Space.md * (cols - 1)) / cols * 1.5 + 62,
           crossAxisSpacing: Space.md,
           mainAxisSpacing: Space.lg,
         ),

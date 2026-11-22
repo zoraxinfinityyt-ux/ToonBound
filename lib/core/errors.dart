@@ -36,7 +36,7 @@ class AppException implements Exception {
     }
     if (error is http.ClientException || error.toString().contains('SocketException') ||
         error.toString().contains('Failed host lookup') || error.toString().contains('XMLHttpRequest')) {
-      return AppException("You're offline or the server can't be reached.",
+      return AppException("Check your connection and try again — we'll pick up where you left off.",
           kind: AppErrorKind.network, cause: error);
     }
     debugPrint('Unexpected error: ${error.runtimeType}: $error');

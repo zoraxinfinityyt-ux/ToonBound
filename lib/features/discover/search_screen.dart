@@ -102,9 +102,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 onSubmitted: _submit,
                 decoration: InputDecoration(
                   hintText: switch (_mode) {
-                    SearchMode.titles => 'Search titles (English, romaji, 日本語)',
-                    SearchMode.authors => 'Search authors & artists',
-                    SearchMode.readers => 'Search readers by username',
+                    SearchMode.titles => 'Title, romaji or 日本語',
+                    SearchMode.authors => 'Author or artist',
+                    SearchMode.readers => 'Username',
                   },
                   prefixIcon: const Icon(Icons.search_rounded),
                   suffixIcon: _ctrl.text.isEmpty

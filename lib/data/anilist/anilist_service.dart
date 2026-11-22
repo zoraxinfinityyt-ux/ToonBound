@@ -64,9 +64,9 @@ class AniListService {
   Future<HomeFeed> homeFeed() async {
     const q = '''
 query {
-  trending: Page(perPage: 16) { media(type: MANGA, isAdult: false, sort: [TRENDING_DESC, POPULARITY_DESC]) { ...card } }
-  popular: Page(perPage: 16) { media(type: MANGA, isAdult: false, sort: POPULARITY_DESC) { ...card } }
-  fresh: Page(perPage: 16) { media(type: MANGA, isAdult: false, status_in: [RELEASING, FINISHED], popularity_greater: 1500, sort: START_DATE_DESC) { ...card } }
+  trending: Page(perPage: 16) { media(type: MANGA, isAdult: false, format_not_in: [NOVEL], sort: [TRENDING_DESC, POPULARITY_DESC]) { ...card } }
+  popular: Page(perPage: 16) { media(type: MANGA, isAdult: false, format_not_in: [NOVEL], sort: POPULARITY_DESC) { ...card } }
+  fresh: Page(perPage: 16) { media(type: MANGA, isAdult: false, format_not_in: [NOVEL], status_in: [RELEASING, FINISHED], popularity_greater: 1500, sort: START_DATE_DESC) { ...card } }
 }
 $_card''';
     final data = await _run(q, const {}, ttl: const Duration(minutes: 20), persist: true);
@@ -82,13 +82,14 @@ $_card''';
 query (\$page: Int, \$perPage: Int, \$search: String, \$genres: [String], \$tags: [String],
        \$status: MediaStatus, \$format: MediaFormat, \$country: CountryCode, \$yearGreater: FuzzyDateInt,
        \$yearLesser: FuzzyDateInt, \$minScore: Int, \$minPopularity: Int, \$maxPopularity: Int,
-       \$maxChapters: Int, \$sort: [MediaSort]) {
+       \$maxChapters: Int, \$formatNotIn: [MediaFormat], \$sort: [MediaSort]) {
   Page(page: \$page, perPage: \$perPage) {
     pageInfo { hasNextPage currentPage }
     media(type: MANGA, isAdult: false, search: \$search, genre_in: \$genres, tag_in: \$tags, status: \$status,
           format: \$format, countryOfOrigin: \$country, startDate_greater: \$yearGreater,
           startDate_lesser: \$yearLesser, averageScore_greater: \$minScore, popularity_greater: \$minPopularity,
-          popularity_lesser: \$maxPopularity, chapters_lesser: \$maxChapters, sort: \$sort) { ...card }
+          popularity_lesser: \$maxPopularity, chapters_lesser: \$maxChapters, format_not_in: \$formatNotIn,
+          sort: \$sort) { ...card }
   }
 }
 $_card''';
@@ -207,7 +208,7 @@ $_card''';
       final isTag = Genres.isTag(g);
       defs.add('\$g$i: [String]');
       vars['g$i'] = [g];
-      buf.writeln('  g$i: Page(perPage: 18) { media(type: MANGA, isAdult: false, '
+      buf.writeln('  g$i: Page(perPage: 18) { media(type: MANGA, isAdult: false, format_not_in: [NOVEL], '
           '${isTag ? 'tag_in' : 'genre_in'}: \$g$i, popularity_greater: 4000, sort: [SCORE_DESC]) { ...card } }');
     }
     for (var i = 0; i < seedIds.length && i < 3; i++) {

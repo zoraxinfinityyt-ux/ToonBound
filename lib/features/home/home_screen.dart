@@ -116,17 +116,18 @@ class _Greeting extends ConsumerWidget {
           if (narrow) ...[const BrandMark(size: 28, showWord: false), const SizedBox(width: Space.md)],
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              // Two lines so long names never get cut off on phones.
               Text(
-                profile != null ? '$greet, ${profile.name}' : greet,
+                profile != null ? '$greet,' : greet,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.text.bodySmall?.copyWith(color: c.inkMuted),
+              ),
+              Text(
+                profile?.name ?? 'Welcome to Hondana',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: context.text.headlineSmall,
-              ),
-              Text(
-                session.signedIn ? 'Ready to discover your next favorite manga?' : 'Welcome to Hondana — discover, collect, discuss.',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.text.bodySmall,
               ),
             ]),
           ),

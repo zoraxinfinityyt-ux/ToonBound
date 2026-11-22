@@ -348,7 +348,10 @@ class _SynopsisState extends State<_Synopsis> {
           ),
         ),
         if (long)
-          TextButton(onPressed: () => setState(() => _open = !_open), child: Text(_open ? 'Show less' : 'Read more')),
+          TextButton(
+            style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 36), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+            onPressed: () => setState(() => _open = !_open),
+            child: Text(_open ? 'Show less' : 'Read more')),
       ]),
     );
   }
