@@ -111,6 +111,18 @@ void main() {
     c.dispose();
   });
 
+  test('0. guests (signed out) can read public community content', () async {
+    final db = Supabase.instance.client;
+    expect(db.auth.currentUser, isNull);
+    // Each read evaluates the RLS policies (incl. is_blocked_by_me) as the anon role.
+    for (final table in ['reviews', 'discussions', 'discussion_replies', 'profiles', 'shelves']) {
+      await db.from(table).select('id').limit(1);
+    }
+    await db.rpc('trending_discussions');
+    await c.read(discussionRepoProvider).list(sort: DiscussionSort.latest);
+    await c.read(reviewRepoProvider).list(mangaId: berserk.id);
+  }, skip: !enabled);
+
   test('1. sign in as user 1 → profile loads, onboarding required', () async {
     await signInAs(_email1, _pass1);
     // Make the run repeatable: return the account to its fresh-signup state.
