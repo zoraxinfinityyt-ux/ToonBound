@@ -48,3 +48,6 @@ app.*.map.json
 env.json
 supabase/test_accounts.local.md
 test/live/*.local.json
+
+# Locally built installers
+/release/
