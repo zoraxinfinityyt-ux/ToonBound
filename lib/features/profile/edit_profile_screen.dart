@@ -220,7 +220,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   onPressed: (_favorites?.length ?? 12) >= 12
                       ? null
                       : () async {
-                          final m = await showMangaPicker(context, title: 'Add a favorite');
+                          final m = await showMangaPicker(context, title: 'Add a favorite', allowAnime: false);
                           if (m != null && !(_favorites!.any((x) => x.id == m.id))) setState(() => _favorites!.add(m));
                         },
                   icon: const Icon(Icons.add),

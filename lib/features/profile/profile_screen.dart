@@ -359,7 +359,7 @@ class _StatsPanel extends StatelessWidget {
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Text('$total', style: MvType.display(c.ink, size: 44)),
           const SizedBox(width: Space.sm),
-          Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('manga in library', style: context.text.bodySmall)),
+          Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('titles in library', style: context.text.bodySmall)),
           const Spacer(),
           _Mini(value: stats.reviews, label: 'Reviews'),
           const SizedBox(width: Space.lg),
@@ -427,9 +427,19 @@ class _ProfileLibraryState extends ConsumerState<_ProfileLibrary> {
     return lib.when(
       loading: () => const CoverGridSkeleton(),
       error: (e, _) => ErrorState(error: e, onRetry: () => ref.invalidate(userLibraryProvider(widget.profile.id))),
-      data: (all) {
+      data: (everything) {
+        final kind = ref.watch(mediaKindProvider);
+        final all = everything.where((e) => e.manga.kind == kind).toList();
         final items = applyLibraryView(all, status: _status);
         return CustomScrollView(slivers: [
+          const SliverToBoxAdapter(
+            child: MaxWidth(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(Space.gutter, Space.md, Space.gutter, 0),
+                child: Align(alignment: Alignment.centerLeft, child: MediaKindSwitch()),
+              ),
+            ),
+          ),
           SliverToBoxAdapter(
             child: MaxWidth(
               child: SizedBox(
@@ -446,7 +456,7 @@ class _ProfileLibraryState extends ConsumerState<_ProfileLibrary> {
                       Padding(
                         padding: const EdgeInsets.only(right: 6),
                         child: ChoiceChip(
-                          label: Text('${s.label} ${all.where((e) => e.status == s).length}'),
+                          label: Text('${s.labelFor(kind)} ${all.where((e) => e.status == s).length}'),
                           selected: _status == s,
                           onSelected: (_) => setState(() => _status = s),
                         ),
@@ -458,14 +468,14 @@ class _ProfileLibraryState extends ConsumerState<_ProfileLibrary> {
           ),
           const SliverToBoxAdapter(child: SizedBox(height: Space.lg)),
           if (items.isEmpty)
-            const SliverFillRemaining(hasScrollBody: false, child: EmptyState(glyph: '棚', title: 'Nothing here', message: 'No manga in this part of the shelf yet.', compact: true))
+            const SliverFillRemaining(hasScrollBody: false, child: EmptyState(glyph: '棚', title: 'Nothing here', message: 'Nothing in this part of the shelf yet.', compact: true))
           else
             SliverMangaGrid(
               items: [for (final e in items) e.manga],
               heroPrefix: 'plib',
               statusFor: (m) {
                 final e = items.firstWhere((x) => x.manga.id == m.id);
-                return e.myRating != null ? '${e.status.label} · ${e.myRating}/10' : e.status.label;
+                return e.myRating != null ? '${e.statusLabel} · ${e.myRating}/10' : e.statusLabel;
               },
             ),
           const SliverToBoxAdapter(child: SizedBox(height: Space.xxxl)),

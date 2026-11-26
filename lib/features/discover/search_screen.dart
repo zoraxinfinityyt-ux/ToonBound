@@ -7,6 +7,7 @@ import '../../core/env.dart';
 import '../../core/routes.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/anilist/manga_query.dart';
+import '../../data/models/manga.dart';
 import '../../data/models/social.dart';
 import '../../state/providers.dart';
 import '../../widgets/community_widgets.dart';
@@ -14,7 +15,7 @@ import '../../widgets/manga_widgets.dart';
 import '../../widgets/primitives.dart';
 import '../../widgets/states.dart';
 
-enum SearchMode { titles, authors, readers }
+enum SearchMode { titles, anime, authors, readers }
 
 final _readerSearchProvider = FutureProvider.autoDispose.family<List<Profile>, String>((ref, q) {
   if (!Env.hasBackend || q.trim().length < 2) return Future.value(const <Profile>[]);
@@ -35,7 +36,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   final _scroll = ScrollController();
   Timer? _debounce;
   late String _q = widget.initialQuery?.trim() ?? '';
-  SearchMode _mode = SearchMode.titles;
+  late SearchMode _mode =
+      ref.read(mediaKindProvider) == MediaKind.anime ? SearchMode.anime : SearchMode.titles;
 
   @override
   void initState() {
@@ -52,10 +54,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     super.dispose();
   }
 
-  MangaSearchArgs get _args => MangaSearchArgs(MangaQuery(search: _q));
+  MangaSearchArgs get _args => MangaSearchArgs(
+      MangaQuery(search: _q, kind: _mode == SearchMode.anime ? MediaKind.anime : MediaKind.manga));
 
   void _onScroll() {
-    if (_mode != SearchMode.titles || _q.isEmpty) return;
+    if ((_mode != SearchMode.titles && _mode != SearchMode.anime) || _q.isEmpty) return;
     if (_scroll.position.pixels > _scroll.position.maxScrollExtent - 600) {
       ref.read(mangaSearchProvider(_args).notifier).loadMore();
     }
@@ -102,7 +105,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 onSubmitted: _submit,
                 decoration: InputDecoration(
                   hintText: switch (_mode) {
-                    SearchMode.titles => 'Title, romaji or 日本語',
+                    SearchMode.titles || SearchMode.anime => 'Title, romaji or 日本語',
                     SearchMode.authors => 'Author or artist',
                     SearchMode.readers => 'Username',
                   },
@@ -138,6 +141,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       child: ChoiceChip(
                         label: Text(switch (m) {
                           SearchMode.titles => 'Manga',
+                          SearchMode.anime => 'Anime',
                           SearchMode.authors => 'Authors',
                           SearchMode.readers => 'Readers',
                         }),
@@ -162,7 +166,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   Widget _results(MvColors c) {
     switch (_mode) {
-      case SearchMode.titles:
+      case SearchMode.titles || SearchMode.anime:
         final feed = ref.watch(mangaSearchProvider(_args));
         if (feed.isInitialLoading) return const ListSkeleton(count: 6, height: 96);
         if (feed.error != null && feed.items.isEmpty) {

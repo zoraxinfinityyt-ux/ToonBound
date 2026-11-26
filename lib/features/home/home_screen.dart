@@ -36,12 +36,21 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final feed = ref.watch(homeFeedProvider);
+    final anime = ref.watch(mediaKindProvider) == MediaKind.anime;
     return Scaffold(
       body: RefreshIndicator(
         onRefresh: () => _refresh(ref),
         child: CustomScrollView(
           slivers: [
             const SliverToBoxAdapter(child: SafeArea(bottom: false, child: _Greeting())),
+            const SliverToBoxAdapter(
+              child: MaxWidth(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(Space.gutter, Space.xs, Space.gutter, Space.xs),
+                  child: MediaKindSwitch(),
+                ),
+              ),
+            ),
             const SliverToBoxAdapter(child: _QuickActions()),
             SliverToBoxAdapter(
               child: feed.when(
@@ -71,11 +80,11 @@ class HomeScreen extends ConsumerWidget {
             if (feed.hasValue) ...[
               SliverToBoxAdapter(
                 child: SectionHeader(
-                  kicker: 'New & noteworthy',
-                  jp: '新作',
-                  title: 'Just launched',
-                  subtitle: 'Recently started series readers are picking up',
-                  onSeeAll: () => Routes.collection(context, 'recentlyAdded'),
+                  kicker: anime ? 'This season' : 'New & noteworthy',
+                  jp: anime ? '今期' : '新作',
+                  title: anime ? 'Airing this season' : 'Just launched',
+                  subtitle: anime ? 'The most popular shows of the current season' : 'Recently started series readers are picking up',
+                  onSeeAll: anime ? null : () => Routes.collection(context, 'recentlyAdded'),
                 ),
               ),
               SliverToBoxAdapter(child: MangaRail(items: feed.value!.fresh, heroPrefix: 'fresh')),
@@ -363,7 +372,9 @@ class _ContinueLibrary extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lib = ref.watch(libraryProvider).value ?? const <LibraryEntry>[];
+    final kind = ref.watch(mediaKindProvider);
     final items = lib
+        .where((e) => e.manga.kind == kind)
         .where((e) => e.status == LibraryStatus.reading || e.status == LibraryStatus.wantToRead)
         .take(16)
         .toList();
@@ -375,7 +386,7 @@ class _ContinueLibrary extends ConsumerWidget {
           kicker: 'Your shelf',
           jp: '本棚',
           title: 'Continue exploring',
-          subtitle: 'Manga you\'re reading or saved for later',
+          subtitle: kind == MediaKind.anime ? 'Anime you\'re watching or saved for later' : 'Manga you\'re reading or saved for later',
           onSeeAll: () => context.go('/library'),
         ),
         SizedBox(
@@ -400,10 +411,10 @@ class _ContinueLibrary extends ConsumerWidget {
                         Text(e.manga.displayTitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.text.titleSmall),
                         const SizedBox(height: 6),
                         Row(children: [
-                          Icon(e.status.icon, size: 14, color: e.status.color(c)),
+                          Icon(e.statusIcon, size: 14, color: e.status.color(c)),
                           const SizedBox(width: 4),
                           Flexible(
-                            child: Text(e.progressLabel ?? e.status.label,
+                            child: Text(e.progressLabel ?? e.statusLabel,
                                 maxLines: 1, overflow: TextOverflow.ellipsis,
                                 style: context.text.labelSmall?.copyWith(color: e.status.color(c))),
                           ),
@@ -420,13 +431,13 @@ class _ContinueLibrary extends ConsumerWidget {
                     ),
                     if (e.status == LibraryStatus.reading)
                       IconButton(
-                        tooltip: 'Read one more chapter',
+                        tooltip: e.manga.isAnime ? 'Watched one more episode' : 'Read one more chapter',
                         onPressed: () async {
                           final next = (e.progressChapters ?? 0) + 1;
-                          if (e.manga.chapters != null && next > e.manga.chapters!) return;
+                          if (e.manga.progressTotal != null && next > e.manga.progressTotal!) return;
                           try {
                             await ref.read(libraryProvider.notifier).setProgress(e.manga.id, chapters: next);
-                            if (context.mounted) showSnack(context, '${e.manga.displayTitle}: chapter $next');
+                            if (context.mounted) showSnack(context, '${e.manga.displayTitle}: ${e.manga.isAnime ? 'episode' : 'chapter'} $next');
                           } catch (err) {
                             if (context.mounted) showError(context, err);
                           }
@@ -460,7 +471,9 @@ class _Recommended extends ConsumerWidget {
           subtitle: switch (recs.value) {
             final r? when r.personalized && r.becauseOf != null => 'More like ${r.becauseOf}, tuned to your taste',
             final r? when r.personalized && r.topGenres.isNotEmpty => 'Tuned to ${r.topGenres.join(', ')}',
-            final _? => signedIn ? 'Popular picks — rate a few manga to personalize this' : 'Popular picks — sign in for personal recommendations',
+            final _? => signedIn
+                ? 'Popular picks — rate a few ${ref.watch(mediaKindProvider) == MediaKind.anime ? 'anime' : 'manga'} to personalize this'
+                : 'Popular picks — sign in for personal recommendations',
             null => null,
           },
           onSeeAll: () => Routes.browse(context),

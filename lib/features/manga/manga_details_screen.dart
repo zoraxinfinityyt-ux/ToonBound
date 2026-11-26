@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/env.dart';
 import '../../core/routes.dart';
@@ -139,7 +140,11 @@ class _Header extends ConsumerWidget {
                   Expanded(
                     child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(
-                        [manga.typeLabel, if (manga.startYear != null) '${manga.startYear}', ?manga.statusLabel].join('  ·  ').toUpperCase(),
+                        [
+                          manga.typeLabel,
+                          if (manga.seasonLabel != null) manga.seasonLabel! else if (manga.startYear != null) '${manga.startYear}',
+                          ?manga.statusLabel,
+                        ].join('  ·  ').toUpperCase(),
                         style: MvType.kicker(c.accent),
                       ),
                       const SizedBox(height: 6),
@@ -158,7 +163,7 @@ class _Header extends ConsumerWidget {
                         if (manga.score10 != null) _Stat(value: manga.score10!.toStringAsFixed(1), label: 'AniList', icon: Icons.star_rounded, color: c.gold),
                         if (stats != null && stats.count > 0)
                           _Stat(value: stats.average!.toStringAsFixed(1), label: 'ToonBound · ${stats.count}', icon: Icons.local_fire_department_rounded, color: c.accent),
-                        if (manga.popularity != null) _Stat(value: compactNumber(manga.popularity!), label: 'readers', icon: Icons.people_alt_outlined, color: c.inkMuted),
+                        if (manga.popularity != null) _Stat(value: compactNumber(manga.popularity!), label: manga.audienceLabel, icon: Icons.people_alt_outlined, color: c.inkMuted),
                       ]),
                     ]),
                   ),
@@ -199,17 +204,18 @@ class _Body extends ConsumerWidget {
     final wide = Breakpoints.isDesktop(context);
     final main = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _Actions(manga: m),
+      if (m.isAnime) _WatchPanel(details: details),
       _ProgressPanel(manga: m),
       _MyRating(manga: m),
       if (details.description != null) _Synopsis(text: details.description!),
       _Genres(details: details),
       if (!wide) _InfoGrid(details: details),
       if (details.relations.isNotEmpty) ...[
-        const SectionHeader(kicker: 'Related', jp: '関連', title: 'Related manga'),
+        SectionHeader(kicker: 'Related', jp: '関連', title: m.isAnime ? 'Related anime & manga' : 'Related manga & anime'),
         _RelatedRail(items: details.relations),
       ],
       if (details.recommendations.isNotEmpty) ...[
-        const SectionHeader(kicker: 'If you like this', jp: '類似', title: 'Similar manga'),
+        SectionHeader(kicker: 'If you like this', jp: '類似', title: 'Similar ${m.noun}'),
         MangaRail(items: details.recommendations, heroPrefix: 'sim-${m.id}', itemWidth: 116),
       ],
       _ReviewsSection(manga: m),
@@ -311,8 +317,8 @@ class _MyRating extends ConsumerWidget {
           const SizedBox(height: Space.sm),
           if (!signedIn)
             Row(children: [
-              Expanded(child: Text('Sign in to rate this manga.', style: context.text.bodySmall)),
-              TextButton(onPressed: () => requireAuth(context, ref, reason: 'to rate manga'), child: const Text('Sign in')),
+              Expanded(child: Text('Sign in to rate this ${manga.noun}.', style: context.text.bodySmall)),
+              TextButton(onPressed: () => requireAuth(context, ref, reason: 'to rate ${manga.noun}'), child: const Text('Sign in')),
             ])
           else
             RatingMeter(
@@ -416,7 +422,7 @@ class _InfoGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = details.manga;
     String names(List<dynamic> s) => s.map((e) => e.name as String).toSet().join(', ');
-    final rows = <(String, String)>[
+    final rows = m.isAnime ? _animeRows(details) : <(String, String)>[
       if (details.authors.isNotEmpty) ('Story', names(details.authors)),
       if (details.artists.isNotEmpty) ('Art', names(details.artists)),
       ('Type', m.typeLabel),
@@ -456,6 +462,96 @@ class _InfoGrid extends StatelessWidget {
   }
 
   static String _title(String s) => s.split('_').map((w) => w[0] + w.substring(1).toLowerCase()).join(' ');
+
+  static List<(String, String)> _animeRows(MangaDetails d) {
+    final m = d.manga;
+    final aired = m.startYear == null
+        ? null
+        : d.endYear != null && d.endYear != m.startYear
+            ? '${m.startYear} – ${d.endYear}'
+            : '${m.startYear}${m.status == 'RELEASING' ? ' – present' : ''}';
+    final eps = m.episodes != null
+        ? (m.status == 'RELEASING' && m.chapters != null ? '${m.chapters} of ${m.episodes} aired' : '${m.episodes}')
+        : (m.chapters != null ? '${m.chapters} aired' : null);
+    return [
+      if (d.studios.isNotEmpty) ('Studio', d.studios.join(', ')),
+      ('Format', m.typeLabel),
+      if (m.statusLabel != null) ('Status', m.statusLabel!),
+      if (m.seasonLabel != null) ('Season', m.seasonLabel!),
+      if (aired != null) ('Aired', aired),
+      if (eps != null) ('Episodes', eps),
+      if (m.duration != null) ('Length', '${m.duration} min per episode'),
+      if (d.source != null && d.source != 'ORIGINAL') ('Source', _title(d.source!)),
+      if (m.popularity != null) ('Popularity', '${compactNumber(m.popularity!)} watchers'),
+      if (m.favourites != null) ('Favorites', compactNumber(m.favourites!)),
+    ];
+  }
+}
+
+/// Anime only: next-episode countdown, trailer and legal places to watch.
+class _WatchPanel extends StatelessWidget {
+  const _WatchPanel({required this.details});
+  final MangaDetails details;
+
+  static Future<void> _open(String url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+
+  static String _until(DateTime at) {
+    final d = at.difference(DateTime.now());
+    if (d.isNegative) return 'any moment now';
+    if (d.inDays >= 1) return 'in ${d.inDays} day${d.inDays == 1 ? '' : 's'}';
+    if (d.inHours >= 1) return 'in ${d.inHours} hour${d.inHours == 1 ? '' : 's'}';
+    return 'in ${d.inMinutes.clamp(1, 59)} min';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = details.manga;
+    final c = context.mv;
+    final hasNext = m.nextEpisode != null && m.nextAiringAt != null;
+    if (!hasNext && details.trailer == null && details.streaming.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Space.gutter, Space.lg, Space.gutter, 0),
+      child: Panel(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (hasNext) ...[
+            Row(children: [
+              Icon(Icons.schedule_rounded, size: 18, color: c.accent),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text('Episode ${m.nextEpisode} airs ${_until(m.nextAiringAt!)}',
+                    style: context.text.titleSmall),
+              ),
+            ]),
+            if (details.trailer != null || details.streaming.isNotEmpty) const Divider(height: 24),
+          ],
+          if (details.trailer != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.sm),
+              child: OutlinedButton.icon(
+                onPressed: () => _open(details.trailer!.url),
+                icon: const Icon(Icons.play_circle_outline_rounded, size: 18),
+                label: const Text('Watch trailer'),
+              ),
+            ),
+          if (details.streaming.isNotEmpty) ...[
+            Text('Where to watch', style: context.text.labelMedium?.copyWith(color: c.inkFaint)),
+            const SizedBox(height: 6),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final l in details.streaming)
+                ActionChip(
+                  avatar: const Icon(Icons.open_in_new_rounded, size: 16),
+                  label: Text(l.site),
+                  onPressed: () => _open(l.url),
+                ),
+            ]),
+            const SizedBox(height: 4),
+            Text('Official streaming services. Availability depends on your country.',
+                style: context.text.labelSmall?.copyWith(color: c.inkFaint)),
+          ],
+        ]),
+      ),
+    );
+  }
 }
 
 class _RelatedRail extends StatelessWidget {
@@ -470,7 +566,12 @@ class _RelatedRail extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
           itemCount: items.length,
           separatorBuilder: (_, _) => const SizedBox(width: Space.md),
-          itemBuilder: (_, i) => MangaCard(manga: items[i].manga, width: 116, heroPrefix: 'rel', subtitle: items[i].relationLabel),
+          itemBuilder: (_, i) => MangaCard(
+            manga: items[i].manga,
+            width: 116,
+            heroPrefix: 'rel',
+            subtitle: '${items[i].relationLabel} · ${items[i].manga.typeLabel}',
+          ),
         ),
       );
 }
@@ -488,7 +589,7 @@ class _ReviewsSection extends ConsumerWidget {
       SectionHeader(
         kicker: 'Reviews',
         jp: 'レビュー',
-        title: 'What readers think',
+        title: manga.isAnime ? 'What fans think' : 'What readers think',
         onSeeAll: feed.items.isEmpty ? null : () => context.push('/manga/${manga.id}/reviews', extra: manga),
       ),
       if (feed.isInitialLoading)
@@ -546,7 +647,7 @@ class _DiscussionsSection extends ConsumerWidget {
       else if (feed.items.isEmpty)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
-          child: Text('No threads about this manga yet. Start one!', style: context.text.bodySmall),
+          child: Text('No threads about this ${manga.noun} yet. Start one!', style: context.text.bodySmall),
         )
       else
         Padding(
@@ -573,9 +674,9 @@ class _ProgressPanel extends ConsumerWidget {
     Future<void> save({int? chapters, int? volumes}) async {
       try {
         await lib.setProgress(manga.id, chapters: chapters, volumes: volumes);
-        final total = manga.chapters;
+        final total = manga.isAnime ? manga.episodes : manga.chapters;
         if (chapters != null && total != null && chapters >= total && entry.status != LibraryStatus.completed && context.mounted) {
-          showSnack(context, "That's the last chapter!", actionLabel: 'Mark completed',
+          showSnack(context, manga.isAnime ? "That's the last episode!" : "That's the last chapter!", actionLabel: 'Mark completed',
               onAction: () => lib.setStatus(manga, LibraryStatus.completed));
         }
       } catch (e) {
@@ -594,12 +695,12 @@ class _ProgressPanel extends ConsumerWidget {
           ]),
           const SizedBox(height: Space.md),
           ProgressStepper(
-            label: 'Chapters',
+            label: manga.unitLabel,
             value: entry.progressChapters ?? 0,
-            total: manga.chapters,
+            total: manga.progressTotal,
             onChanged: (v) => save(chapters: v),
           ),
-          if (manga.volumes != null || (entry.progressVolumes ?? 0) > 0) ...[
+          if (!manga.isAnime && (manga.volumes != null || (entry.progressVolumes ?? 0) > 0)) ...[
             const SizedBox(height: Space.md),
             ProgressStepper(
               label: 'Volumes',

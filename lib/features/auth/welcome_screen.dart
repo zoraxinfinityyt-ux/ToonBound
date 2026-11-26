@@ -36,8 +36,8 @@ class WelcomeScreen extends ConsumerWidget {
           Text('FIND YOUR\nNEXT\nOBSESSION.', style: MvType.display(c.ink, size: wide ? 76 : 56)),
           const SizedBox(height: Space.lg),
           Text(
-            'Discover manga by mood, genre and community buzz. Track what you read, '
-            'rate and review it, and argue theories with people who get it.',
+            'Discover manga and anime by mood, genre and community buzz. Track what you read '
+            'and watch, rate and review it, and argue theories with people who get it.',
             style: context.text.bodyLarge?.copyWith(color: c.inkMuted),
           ),
           const SizedBox(height: Space.lg),

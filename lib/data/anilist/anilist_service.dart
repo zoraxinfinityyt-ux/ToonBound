@@ -29,6 +29,12 @@ fragment card on Media {
   volumes
   isAdult
   startDate { year }
+  type
+  episodes
+  duration
+  season
+  seasonYear
+  nextAiringEpisode { episode airingAt }
 }
 ''';
 
@@ -61,7 +67,8 @@ class AniListService {
   // Public API
   // ---------------------------------------------------------------------------
 
-  Future<HomeFeed> homeFeed() async {
+  Future<HomeFeed> homeFeed([MediaKind kind = MediaKind.manga]) async {
+    if (kind == MediaKind.anime) return _animeHomeFeed();
     const q = '''
 query {
   trending: Page(perPage: 16) { media(type: MANGA, isAdult: false, format_not_in: [NOVEL], sort: [TRENDING_DESC, POPULARITY_DESC]) { ...card } }
@@ -77,18 +84,44 @@ $_card''';
     );
   }
 
+  /// Anime home: trending, all-time popular and this season's shows.
+  Future<HomeFeed> _animeHomeFeed() async {
+    final (season, year) = currentSeason(DateTime.now());
+    final q = '''
+query {
+  trending: Page(perPage: 16) { media(type: ANIME, isAdult: false, sort: [TRENDING_DESC, POPULARITY_DESC]) { ...card } }
+  popular: Page(perPage: 16) { media(type: ANIME, isAdult: false, sort: POPULARITY_DESC) { ...card } }
+  fresh: Page(perPage: 16) { media(type: ANIME, isAdult: false, season: $season, seasonYear: $year, sort: POPULARITY_DESC) { ...card } }
+}
+$_card''';
+    final data = await _run(q, const {}, ttl: const Duration(minutes: 20), persist: true);
+    return HomeFeed(
+      trending: _media(data['trending']),
+      popular: _media(data['popular']),
+      fresh: _media(data['fresh']),
+    );
+  }
+
+  /// The anime season [now] falls in, as AniList names it.
+  static (String, int) currentSeason(DateTime now) {
+    final m = now.month;
+    final season = m <= 3 ? 'WINTER' : m <= 6 ? 'SPRING' : m <= 9 ? 'SUMMER' : 'FALL';
+    return (season, now.year);
+  }
+
   Future<PageResult<Manga>> search(MangaQuery query, {int page = 1, int perPage = 24}) async {
     const q = '''
-query (\$page: Int, \$perPage: Int, \$search: String, \$genres: [String], \$tags: [String],
+query (\$type: MediaType, \$page: Int, \$perPage: Int, \$search: String, \$genres: [String], \$tags: [String],
        \$status: MediaStatus, \$format: MediaFormat, \$country: CountryCode, \$yearGreater: FuzzyDateInt,
        \$yearLesser: FuzzyDateInt, \$minScore: Int, \$minPopularity: Int, \$maxPopularity: Int,
-       \$maxChapters: Int, \$formatNotIn: [MediaFormat], \$sort: [MediaSort]) {
+       \$maxChapters: Int, \$maxEpisodes: Int, \$formatNotIn: [MediaFormat], \$sort: [MediaSort]) {
   Page(page: \$page, perPage: \$perPage) {
     pageInfo { hasNextPage currentPage }
-    media(type: MANGA, isAdult: false, search: \$search, genre_in: \$genres, tag_in: \$tags, status: \$status,
+    media(type: \$type, isAdult: false, search: \$search, genre_in: \$genres, tag_in: \$tags, status: \$status,
           format: \$format, countryOfOrigin: \$country, startDate_greater: \$yearGreater,
           startDate_lesser: \$yearLesser, averageScore_greater: \$minScore, popularity_greater: \$minPopularity,
-          popularity_lesser: \$maxPopularity, chapters_lesser: \$maxChapters, format_not_in: \$formatNotIn,
+          popularity_lesser: \$maxPopularity, chapters_lesser: \$maxChapters, episodes_lesser: \$maxEpisodes,
+          format_not_in: \$formatNotIn,
           sort: \$sort) { ...card }
   }
 }
@@ -139,9 +172,12 @@ $_card''';
   Future<MangaDetails> details(int id) async {
     const q = '''
 query (\$id: Int) {
-  Media(id: \$id, type: MANGA) {
+  Media(id: \$id) {
     ...card
     description(asHtml: false)
+    studios(isMain: true) { nodes { name } }
+    trailer { id site }
+    externalLinks { site url type }
     synonyms
     source
     siteUrl
@@ -156,7 +192,7 @@ $_card''';
     final data = await _run(q, {'id': id}, ttl: const Duration(hours: 1), persist: true);
     final media = data['Media'];
     if (media == null) {
-      throw const AppException('This manga could not be found.', kind: AppErrorKind.notFound);
+      throw const AppException('This title could not be found.', kind: AppErrorKind.notFound);
     }
     if (media['isAdult'] == true) {
       throw const AppException('This title is not available on ToonBound.', kind: AppErrorKind.notFound);
@@ -168,7 +204,7 @@ $_card''';
     if (ids.isEmpty) return const [];
     const q = '''
 query (\$ids: [Int]) {
-  Page(perPage: 50) { media(id_in: \$ids, type: MANGA, isAdult: false) { ...card } }
+  Page(perPage: 50) { media(id_in: \$ids, isAdult: false) { ...card } }
 }
 $_card''';
     final data = await _run(q, {'ids': ids.take(50).toList()}, ttl: const Duration(hours: 1), persist: true);
@@ -233,11 +269,11 @@ $_card''';
   }
 
   /// Data-driven discovery shelves, one round-trip.
-  Future<Map<DiscoveryCollection, List<Manga>>> collections() async {
+  Future<Map<DiscoveryCollection, List<Manga>>> collections([MediaKind kind = MediaKind.manga]) async {
     final buf = StringBuffer('query {\n');
     for (final c in DiscoveryCollection.values) {
       if (c.query == null) continue;
-      buf.writeln('  ${c.name}: Page(perPage: 14) { media(${c.query!.toInlineArgs()}) { ...card } }');
+      buf.writeln('  ${c.name}: Page(perPage: 14) { media(${c.query!.forKind(kind).toInlineArgs()}) { ...card } }');
     }
     buf
       ..writeln('}')
@@ -254,7 +290,11 @@ $_card''';
   Future<List<Manga>> recommendationCandidates({
     required List<String> genres,
     required List<int> seedIds,
+    MediaKind kind = MediaKind.manga,
   }) async {
+    final type = kind.api;
+    final noNovels = kind == MediaKind.manga ? 'format_not_in: [NOVEL], ' : '';
+    final minPop = kind == MediaKind.anime ? 12000 : 4000;
     if (genres.isEmpty && seedIds.isEmpty) return const [];
     final vars = <String, dynamic>{};
     final defs = <String>[];
@@ -264,11 +304,11 @@ $_card''';
       final isTag = Genres.isTag(g);
       defs.add('\$g$i: [String]');
       vars['g$i'] = [g];
-      buf.writeln('  g$i: Page(perPage: 18) { media(type: MANGA, isAdult: false, format_not_in: [NOVEL], '
-          '${isTag ? 'tag_in' : 'genre_in'}: \$g$i, popularity_greater: 4000, sort: [SCORE_DESC]) { ...card } }');
+      buf.writeln('  g$i: Page(perPage: 18) { media(type: $type, isAdult: false, $noNovels'
+          '${isTag ? 'tag_in' : 'genre_in'}: \$g$i, popularity_greater: $minPop, sort: [SCORE_DESC]) { ...card } }');
     }
     for (var i = 0; i < seedIds.length && i < 3; i++) {
-      buf.writeln('  s$i: Media(id: ${seedIds[i]}, type: MANGA) { recommendations(perPage: 10, sort: [RATING_DESC]) '
+      buf.writeln('  s$i: Media(id: ${seedIds[i]}) { recommendations(perPage: 10, sort: [RATING_DESC]) '
           '{ nodes { mediaRecommendation { ...card } } } }');
     }
     final q = 'query${defs.isEmpty ? '' : '(${defs.join(', ')})'} {\n$buf}\n$_card';
@@ -281,7 +321,9 @@ $_card''';
         final nodes = (value['recommendations']?['nodes'] as List?) ?? const [];
         for (final n in nodes) {
           final m = n['mediaRecommendation'];
-          if (m != null && m['isAdult'] != true) out.add(Manga.fromAniList(m as Map<String, dynamic>));
+          if (m != null && m['isAdult'] != true && (m['type'] ?? 'MANGA') == type) {
+            out.add(Manga.fromAniList(m as Map<String, dynamic>));
+          }
         }
       }
     });

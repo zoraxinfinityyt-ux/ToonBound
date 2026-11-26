@@ -5,6 +5,7 @@ import '../../core/routes.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/anilist/manga_query.dart';
+import '../../data/models/manga.dart';
 import '../../state/providers.dart';
 import '../../widgets/manga_widgets.dart';
 import '../../widgets/primitives.dart';
@@ -19,6 +20,7 @@ class DiscoverScreen extends ConsumerWidget {
     final c = context.mv;
     final collections = ref.watch(collectionsProvider);
     final community = ref.watch(communityTopProvider).value ?? const [];
+    final anime = ref.watch(mediaKindProvider) == MediaKind.anime;
     return Scaffold(
       body: RefreshIndicator(
         onRefresh: () async {
@@ -38,7 +40,9 @@ class DiscoverScreen extends ConsumerWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const Kicker('Discover', jp: '探索'),
                     const SizedBox(height: Space.sm),
-                    Text('WHAT TO READ NEXT', style: MvType.display(c.ink, size: 40)),
+                    Text(anime ? 'WHAT TO WATCH NEXT' : 'WHAT TO READ NEXT', style: MvType.display(c.ink, size: 40)),
+                    const SizedBox(height: Space.md),
+                    const MediaKindSwitch(),
                     const SizedBox(height: Space.lg),
                     _SearchEntry(onTap: () => Routes.search(context)),
                     const SizedBox(height: Space.md),

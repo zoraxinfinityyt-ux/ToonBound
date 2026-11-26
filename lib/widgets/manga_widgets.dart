@@ -300,6 +300,26 @@ class MangaListTile extends ConsumerWidget {
   }
 }
 
+/// Manga / Anime toggle for the discovery screens. Remembered across visits.
+class MediaKindSwitch extends ConsumerWidget {
+  const MediaKindSwitch({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final kind = ref.watch(mediaKindProvider);
+    return SegmentedButton<MediaKind>(
+      showSelectedIcon: false,
+      style: const ButtonStyle(visualDensity: VisualDensity.standard),
+      segments: [
+        ButtonSegment(value: MediaKind.manga, icon: const Icon(Icons.auto_stories_outlined, size: 18), label: Text(tr.mediaManga)),
+        ButtonSegment(value: MediaKind.anime, icon: const Icon(Icons.live_tv_outlined, size: 18), label: Text(tr.mediaAnime)),
+      ],
+      selected: {kind},
+      onSelectionChanged: (s) => ref.read(mediaKindProvider.notifier).set(s.first),
+    );
+  }
+}
+
 /// Library add/status button with animated state change.
 class LibraryButton extends ConsumerWidget {
   const LibraryButton({super.key, required this.manga, this.expanded = false, this.compact = false});
@@ -319,10 +339,10 @@ class LibraryButton extends ConsumerWidget {
         key: ValueKey(status),
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(status?.icon ?? Icons.add_rounded, size: 18),
+          Icon(status?.iconFor(manga.kind) ?? Icons.add_rounded, size: 18),
           if (!compact) ...[
             const SizedBox(width: 6),
-            Text(status?.label ?? tr.addToLibrary),
+            Text(status?.labelFor(manga.kind) ?? tr.addToLibrary),
           ],
         ],
       ),

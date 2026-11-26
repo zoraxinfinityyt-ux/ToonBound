@@ -73,5 +73,10 @@
   "getAndroidApp": "Get the Android app",
   "getAndroidAppHint": "Install ToonBound on your phone",
   "supportToonBound": "Support ToonBound",
-  "supportToonBoundHint": "Tip the developer and help keep ToonBound free and ad-free"
+  "supportToonBoundHint": "Tip the developer and help keep ToonBound free and ad-free",
+  "statusWatching": "Watching",
+  "statusWantToWatch": "Want to Watch",
+  "statusCompletedWatching": "Completed",
+  "mediaManga": "Manga",
+  "mediaAnime": "Anime"
 }

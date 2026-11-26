@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/env.dart';
+import '../core/l10n.dart';
 import '../core/routes.dart';
 import '../core/theme/tokens.dart';
 import '../data/anilist/manga_query.dart';
@@ -111,7 +112,7 @@ Future<void> showLibrarySheet(BuildContext context, WidgetRef ref, Manga manga) 
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(manga.displayTitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: ctx.text.titleMedium),
-                    Text(current == null ? 'Add to your library' : 'In your library · ${current.label}', style: ctx.text.bodySmall),
+                    Text(current == null ? 'Add to your library' : 'In your library · ${current.labelFor(manga.kind)}', style: ctx.text.bodySmall),
                   ]),
                 ),
               ]),
@@ -128,7 +129,7 @@ Future<void> showLibrarySheet(BuildContext context, WidgetRef ref, Manga manga) 
                   ),
                   child: ListTile(
                     leading: Icon(s.icon, color: s.color(c)),
-                    title: Text(s.label, style: ctx.text.titleMedium),
+                    title: Text(s.labelFor(manga.kind), style: ctx.text.titleMedium),
                     trailing: s == current ? Icon(Icons.check_rounded, color: s.color(c)) : null,
                     onTap: () => Navigator.pop(ctx, s),
                   ),
@@ -157,7 +158,7 @@ Future<void> showLibrarySheet(BuildContext context, WidgetRef ref, Manga manga) 
     } else if (result is LibraryStatus && result != current) {
       HapticFeedback.lightImpact();
       await lib.setStatus(manga, result);
-      if (context.mounted) showSnack(context, current == null ? 'Added to ${result.label}' : 'Moved to ${result.label}');
+      if (context.mounted) showSnack(context, current == null ? 'Added to ${result.labelFor(manga.kind)}' : 'Moved to ${result.labelFor(manga.kind)}');
     }
   } catch (e) {
     if (context.mounted) showError(context, e);
@@ -211,20 +212,21 @@ Future<void> showReportSheet(BuildContext context, WidgetRef ref, ReportTarget t
 }
 
 /// Search-as-you-type picker returning a [Manga] (used by compose screens & onboarding).
-Future<Manga?> showMangaPicker(BuildContext context, {String title = 'Choose a manga'}) {
+Future<Manga?> showMangaPicker(BuildContext context, {String title = 'Choose a manga', bool allowAnime = true}) {
   return showModalBottomSheet<Manga>(
     context: context,
     isScrollControlled: true,
     builder: (ctx) => SizedBox(
       height: MediaQuery.sizeOf(ctx).height * 0.85,
-      child: _MangaPicker(title: title),
+      child: _MangaPicker(title: title, allowAnime: allowAnime),
     ),
   );
 }
 
 class _MangaPicker extends ConsumerStatefulWidget {
-  const _MangaPicker({required this.title});
+  const _MangaPicker({required this.title, required this.allowAnime});
   final String title;
+  final bool allowAnime;
 
   @override
   ConsumerState<_MangaPicker> createState() => _MangaPickerState();
@@ -234,6 +236,7 @@ class _MangaPickerState extends ConsumerState<_MangaPicker> {
   final _ctrl = TextEditingController();
   Timer? _debounce;
   String _q = '';
+  late MediaKind _kind = widget.allowAnime ? ref.read(mediaKindProvider) : MediaKind.manga;
 
   @override
   void dispose() {
@@ -244,7 +247,11 @@ class _MangaPickerState extends ConsumerState<_MangaPicker> {
 
   @override
   Widget build(BuildContext context) {
-    final query = MangaQuery(search: _q.isEmpty ? null : _q, sort: _q.isEmpty ? MangaSort.trending : MangaSort.popularity);
+    final query = MangaQuery(
+      kind: _kind,
+      search: _q.isEmpty ? null : _q,
+      sort: _q.isEmpty ? MangaSort.trending : MangaSort.popularity,
+    );
     final feed = ref.watch(mangaSearchProvider(MangaSearchArgs(query)));
     return Column(children: [
       Padding(
@@ -252,6 +259,18 @@ class _MangaPickerState extends ConsumerState<_MangaPicker> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(widget.title, style: context.text.headlineSmall),
           const SizedBox(height: Space.md),
+          if (widget.allowAnime) ...[
+            SegmentedButton<MediaKind>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(value: MediaKind.manga, label: Text(tr.mediaManga)),
+                ButtonSegment(value: MediaKind.anime, label: Text(tr.mediaAnime)),
+              ],
+              selected: {_kind},
+              onSelectionChanged: (s) => setState(() => _kind = s.first),
+            ),
+            const SizedBox(height: Space.md),
+          ],
           TextField(
             controller: _ctrl,
             autofocus: true,

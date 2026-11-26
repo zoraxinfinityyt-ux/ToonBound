@@ -145,7 +145,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           padding: const EdgeInsets.fromLTRB(Space.gutter, 0, Space.gutter, Space.lg),
           child: OutlinedButton.icon(
             onPressed: () async {
-              final m = await showMangaPicker(context, title: 'Find a manga you read');
+              final m = await showMangaPicker(context, title: 'Find a manga you read', allowAnime: false);
               if (m != null) {
                 setState(() {
                   if (!_extra.contains(m)) _extra.insert(0, m);

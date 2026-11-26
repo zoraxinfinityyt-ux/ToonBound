@@ -66,5 +66,10 @@
   "getAndroidApp": "Androidアプリを入手",
   "getAndroidAppHint": "スマホにToonBoundをインストール",
   "supportToonBound": "ToonBoundを応援する",
-  "supportToonBoundHint": "開発者にチップを送って、ToonBoundを無料・広告なしに保つ手助けを"
+  "supportToonBoundHint": "開発者にチップを送って、ToonBoundを無料・広告なしに保つ手助けを",
+  "statusWatching": "視聴中",
+  "statusWantToWatch": "見たい",
+  "statusCompletedWatching": "視聴完了",
+  "mediaManga": "マンガ",
+  "mediaAnime": "アニメ"
 }

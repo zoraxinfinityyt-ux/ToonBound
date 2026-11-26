@@ -25,11 +25,16 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
   late MangaQuery _query = MangaQuery(genres: widget.genre == null ? const [] : [widget.genre!]);
   bool _grid = true;
 
+  /// The query for the current Manga/Anime switch. Format filters belong to one
+  /// side, so switching drops them.
+  MangaQuery _effective(MediaKind kind) =>
+      _query.kind == kind ? _query : _query.copyWith(kind: kind, type: () => null);
+
   Future<void> _openFilters() async {
     final next = await showModalBottomSheet<MangaQuery>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => FilterSheet(initial: _query),
+      builder: (_) => FilterSheet(initial: _effective(ref.read(mediaKindProvider))),
     );
     if (next != null) setState(() => _query = next);
   }
@@ -37,6 +42,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
   @override
   Widget build(BuildContext context) {
     final c = context.mv;
+    _query = _effective(ref.watch(mediaKindProvider));
     final g = widget.genre == null ? null : Genres.info(widget.genre!);
     final title = g?.name ?? 'Browse';
     return Scaffold(
@@ -69,6 +75,14 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
                 icon: Icon(_grid ? Icons.view_list_rounded : Icons.grid_view_rounded),
               ),
             ],
+          ),
+          const SliverToBoxAdapter(
+            child: MaxWidth(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(Space.gutter, Space.md, Space.gutter, 0),
+                child: Align(alignment: Alignment.centerLeft, child: MediaKindSwitch()),
+              ),
+            ),
           ),
           SliverToBoxAdapter(
             child: MaxWidth(
@@ -115,7 +129,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
                     for (final g in _query.genres)
                       InputChip(label: Text(g), onDeleted: () => setState(() => _query = _query.copyWith(genres: [..._query.genres]..remove(g)))),
                     if (_query.status != null)
-                      InputChip(label: Text(_query.status!.label), onDeleted: () => setState(() => _query = _query.copyWith(status: () => null))),
+                      InputChip(label: Text(_query.status!.labelFor(_query.kind)), onDeleted: () => setState(() => _query = _query.copyWith(status: () => null))),
                     if (_query.type != null)
                       InputChip(label: Text(_query.type!.label), onDeleted: () => setState(() => _query = _query.copyWith(type: () => null))),
                     if (_query.demographic != null)
@@ -123,7 +137,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
                     if (_query.minScore != null)
                       InputChip(label: Text('Score ${(_query.minScore! / 10).toStringAsFixed(1)}+'), onDeleted: () => setState(() => _query = _query.copyWith(minScore: () => null))),
                     if (_query.minPopularity != null)
-                      InputChip(label: Text('${compactNumber(_query.minPopularity!)}+ readers'), onDeleted: () => setState(() => _query = _query.copyWith(minPopularity: () => null))),
+                      InputChip(label: Text('${compactNumber(_query.minPopularity!)}+ ${_query.isAnime ? 'watchers' : 'readers'}'), onDeleted: () => setState(() => _query = _query.copyWith(minPopularity: () => null))),
                     if (_query.yearFrom != null || _query.yearTo != null)
                       InputChip(
                         label: Text('${_query.yearFrom ?? '…'}–${_query.yearTo ?? 'now'}'),
@@ -255,16 +269,16 @@ class _FilterSheetState extends State<FilterSheet> {
               ]),
             ),
             section(
-              'Publication status',
+              q.isAnime ? 'Airing status' : 'Publication status',
               Wrap(spacing: 6, runSpacing: 6, children: [
                 for (final s in PubStatus.values)
-                  ChoiceChip(label: Text(s.label), selected: q.status == s, onSelected: (v) => setState(() => q = q.copyWith(status: () => v ? s : null))),
+                  ChoiceChip(label: Text(s.labelFor(q.kind)), selected: q.status == s, onSelected: (v) => setState(() => q = q.copyWith(status: () => v ? s : null))),
               ]),
             ),
             section(
               'Type',
               Wrap(spacing: 6, runSpacing: 6, children: [
-                for (final t in MangaType.values)
+                for (final t in MangaType.forKind(q.kind))
                   ChoiceChip(label: Text(t.label), selected: q.type == t, onSelected: (v) => setState(() => q = q.copyWith(type: () => v ? t : null))),
               ]),
             ),
@@ -290,7 +304,7 @@ class _FilterSheetState extends State<FilterSheet> {
               Wrap(spacing: 6, runSpacing: 6, children: [
                 for (final p in const [1000, 10000, 50000, 100000])
                   ChoiceChip(
-                    label: Text('${compactNumber(p)}+ readers'),
+                    label: Text('${compactNumber(p)}+ ${q.isAnime ? 'watchers' : 'readers'}'),
                     selected: q.minPopularity == p,
                     onSelected: (v) => setState(() => q = q.copyWith(minPopularity: () => v ? p : null)),
                   ),
@@ -317,7 +331,7 @@ class _FilterSheetState extends State<FilterSheet> {
                   ChoiceChip(label: Text(s.label), selected: q.sort == s, onSelected: (_) => setState(() => q = q.copyWith(sort: s))),
               ]),
             ),
-            Text('Tip: to filter by author, use Search → Authors.', style: context.text.bodySmall),
+            if (!q.isAnime) Text('Tip: to filter by author, use Search → Authors.', style: context.text.bodySmall),
             const SizedBox(height: Space.xl),
           ]),
         ),
@@ -348,6 +362,7 @@ class CollectionScreen extends ConsumerWidget {
       return Scaffold(appBar: AppBar(leading: const BackOrHome()), body: const EmptyState(title: 'Collection not found', message: 'This shelf does not exist.'));
     }
     final c = context.mv;
+    final kind = ref.watch(mediaKindProvider);
     final header = SliverToBoxAdapter(
       child: MaxWidth(
         child: Padding(
@@ -374,7 +389,7 @@ class CollectionScreen extends ConsumerWidget {
                 ? [
                     const SliverFillRemaining(
                       hasScrollBody: false,
-                      child: EmptyState(glyph: '推', title: 'No community ratings yet', message: 'Rate manga you have read — the top picks appear here.'),
+                      child: EmptyState(glyph: '推', title: 'No community ratings yet', message: 'Rate titles you have read or watched — the top picks appear here.'),
                     ),
                   ]
                 : [
@@ -402,7 +417,7 @@ class CollectionScreen extends ConsumerWidget {
     }
     return Scaffold(
       body: PagedMangaView(
-        args: MangaSearchArgs(col.query!),
+        args: MangaSearchArgs(col.query!.forKind(kind)),
         heroPrefix: 'col-${col.name}',
         header: [const SliverAppBar(leading: BackOrHome(), pinned: true), header],
       ),

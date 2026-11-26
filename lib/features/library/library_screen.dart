@@ -6,6 +6,7 @@ import '../../core/env.dart';
 import '../../core/routes.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.dart';
+import '../../data/models/manga.dart';
 import '../../data/models/social.dart';
 import '../../state/providers.dart';
 import '../../widgets/community_widgets.dart';
@@ -109,7 +110,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with SingleTicker
     }
 
     final lib = ref.watch(libraryProvider);
-    final all = lib.value ?? const <LibraryEntry>[];
+    final kind = ref.watch(mediaKindProvider);
+    final anime = kind == MediaKind.anime;
+    final all = (lib.value ?? const <LibraryEntry>[]).where((e) => e.manga.kind == kind).toList();
     final counts = {for (final s in LibraryStatus.values) s: all.where((e) => e.status == s).length};
     final genres = {for (final e in all) ...e.manga.genres}.toList()..sort();
     final items = applyLibraryView(all, status: _status, query: _search.text, genre: _genre, sort: _sort);
@@ -129,7 +132,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with SingleTicker
                         const Kicker('Library', jp: '本棚'),
                         const SizedBox(height: Space.sm),
                         Text('MY SHELF', style: MvType.display(c.ink, size: 40)),
-                        Text('${all.length} manga · ${counts[LibraryStatus.completed]} completed', style: context.text.bodySmall),
+                        Text('${all.length} ${anime ? 'anime' : 'manga'} · ${counts[LibraryStatus.completed]} completed', style: context.text.bodySmall),
                       ]),
                     ),
                     IconButton(
@@ -151,10 +154,18 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with SingleTicker
               ),
             ),
           ),
+          const SliverToBoxAdapter(
+            child: MaxWidth(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(Space.gutter, Space.lg, Space.gutter, 0),
+                child: Align(alignment: Alignment.centerLeft, child: MediaKindSwitch()),
+              ),
+            ),
+          ),
           SliverToBoxAdapter(
             child: MaxWidth(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(Space.gutter, Space.lg, Space.gutter, 0),
+                padding: const EdgeInsets.fromLTRB(Space.gutter, Space.md, Space.gutter, 0),
                 child: Row(children: [
                   Expanded(
                     child: TextField(
@@ -205,7 +216,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with SingleTicker
                 padding: const EdgeInsets.symmetric(horizontal: Space.sm),
                 tabs: [
                   Tab(text: 'All ${all.length}'),
-                  for (final s in LibraryStatus.values) Tab(text: '${s.label} ${counts[s]}'),
+                  for (final s in LibraryStatus.values) Tab(text: '${s.labelFor(kind)} ${counts[s]}'),
                 ],
               ),
             ),
@@ -218,7 +229,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with SingleTicker
               : lib.hasError && !lib.hasValue
                   ? ListView(children: [ErrorState(error: lib.error!, onRetry: () => ref.invalidate(libraryProvider))])
                   : items.isEmpty
-                      ? ListView(children: [_emptyFor(context, all.isEmpty)])
+                      ? ListView(children: [_emptyFor(context, all.isEmpty, anime)])
                       : CustomScrollView(slivers: [
                           const SliverToBoxAdapter(child: SizedBox(height: Space.lg)),
                           if (_grid)
@@ -227,7 +238,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with SingleTicker
                               heroPrefix: 'lib',
                               statusFor: (m) {
                                 final e = items.firstWhere((x) => x.manga.id == m.id);
-                                return e.progressLabel ?? (e.myRating != null ? 'You rated ${e.myRating}/10' : e.status.label);
+                                return e.progressLabel ?? (e.myRating != null ? 'You rated ${e.myRating}/10' : e.statusLabel);
                               },
                             )
                           else
@@ -242,8 +253,17 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> with SingleTicker
     );
   }
 
-  Widget _emptyFor(BuildContext context, bool libraryEmpty) {
+  Widget _emptyFor(BuildContext context, bool libraryEmpty, bool anime) {
     void explore() => context.go('/discover');
+    if (anime && _search.text.isEmpty && _genre == null) {
+      return switch (_status) {
+        null => EmptyState(glyph: '映', title: 'No anime on your shelf yet', message: 'Find a show you love and add it — Watching, Want to Watch, Completed.', actionLabel: 'Explore anime', onAction: explore),
+        LibraryStatus.reading => EmptyState(glyph: '観', title: 'Nothing in progress', message: 'Mark an anime as Watching to keep it front and center on Home.', actionLabel: 'Find something to watch', onAction: explore),
+        LibraryStatus.wantToRead => EmptyState(glyph: '願', title: 'Watchlist is empty', message: 'Save shows you want to watch next.', actionLabel: 'Explore', onAction: explore),
+        LibraryStatus.completed => const EmptyState(glyph: '完', title: 'No finished shows yet', message: 'Completed anime land here — along with your ratings.'),
+        LibraryStatus.dropped => const EmptyState(glyph: '止', title: 'Nothing dropped', message: "Anime you've stopped watching will show up here."),
+      };
+    }
     if (_search.text.isNotEmpty || _genre != null) {
       return EmptyState(
         glyph: '無',
@@ -309,7 +329,7 @@ class _LibraryRow extends ConsumerWidget {
         padding: const EdgeInsets.only(top: 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Tag(entry.status.label, icon: entry.status.icon, color: entry.status.color(c), onTap: () => showLibrarySheet(context, ref, entry.manga)),
+            Tag(entry.statusLabel, icon: entry.statusIcon, color: entry.status.color(c), onTap: () => showLibrarySheet(context, ref, entry.manga)),
             const SizedBox(width: 8),
             if (entry.myRating != null) Tag('You: ${entry.myRating}/10', color: c.gold),
             const Spacer(),

@@ -98,6 +98,19 @@ enum LibraryStatus {
         dropped => tr.statusDropped,
       };
 
+  /// The same status worded for anime (Watching, Want to Watch) or manga.
+  String labelFor(MediaKind kind) => kind == MediaKind.manga
+      ? label
+      : switch (this) {
+          reading => tr.statusWatching,
+          wantToRead => tr.statusWantToWatch,
+          completed => tr.statusCompletedWatching,
+          dropped => tr.statusDropped,
+        };
+
+  IconData iconFor(MediaKind kind) =>
+      kind == MediaKind.anime && this == reading ? Icons.live_tv_outlined : icon;
+
   static LibraryStatus fromDb(String v) => values.firstWhere((s) => s.db == v, orElse: () => wantToRead);
 
   Color color(MvColors c) => switch (this) {
@@ -139,9 +152,12 @@ class LibraryEntry {
   final int? seenChapters;
   final int? seenVolumes;
 
-  /// 0..1 when the total chapter count is known.
+  String get statusLabel => status.labelFor(manga.kind);
+  IconData get statusIcon => status.iconFor(manga.kind);
+
+  /// 0..1 when the total chapter (or episode) count is known.
   double? get progressFraction {
-    final total = manga.chapters;
+    final total = manga.progressTotal;
     final done = progressChapters;
     if (total == null || total <= 0 || done == null) return null;
     return (done / total).clamp(0.0, 1.0);
@@ -150,8 +166,9 @@ class LibraryEntry {
   String? get progressLabel {
     final ch = progressChapters;
     if (ch == null || ch == 0) return null;
-    final total = manga.chapters;
-    return total != null ? 'Ch. $ch / $total' : 'Ch. $ch';
+    final total = manga.progressTotal;
+    final unit = manga.isAnime ? 'Ep.' : 'Ch.';
+    return total != null ? '$unit $ch / $total' : '$unit $ch';
   }
 
   static const select = 'status, created_at, updated_at, progress_chapters, progress_volumes, completed_at, '

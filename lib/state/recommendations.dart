@@ -23,11 +23,14 @@ class Recommendations {
 /// exclude anything already in the library.
 final recommendationsProvider = FutureProvider.autoDispose<Recommendations>((ref) async {
   final profile = ref.watch(myProfileProvider);
-  final library = ref.watch(libraryProvider).value ?? const <LibraryEntry>[];
+  final kind = ref.watch(mediaKindProvider);
+  final allEntries = ref.watch(libraryProvider).value ?? const <LibraryEntry>[];
+  // Recommend from the same side: anime picks from your anime, manga from manga.
+  final library = allEntries.where((e) => e.manga.kind == kind).toList();
   final anilist = ref.read(anilistProvider);
 
   final weights = genreWeights(profile, library);
-  final seeds = _seeds(profile, library);
+  final seeds = _seeds(kind == MediaKind.manga ? profile : null, library);
 
   if (weights.isEmpty && seeds.isEmpty) {
     final feed = await ref.watch(homeFeedProvider.future);
@@ -43,9 +46,10 @@ final recommendationsProvider = FutureProvider.autoDispose<Recommendations>((ref
   final candidates = await anilist.recommendationCandidates(
     genres: topGenres,
     seedIds: seeds.map((m) => m.id).toList(),
+    kind: kind,
   );
 
-  final owned = {for (final e in library) e.manga.id, ...?profile?.favoriteManga};
+  final owned = {for (final e in allEntries) e.manga.id, ...?profile?.favoriteManga};
   final appearances = <int, int>{};
   final byId = <int, Manga>{};
   for (final m in candidates) {

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../models/manga.dart';
+
 /// Genres shown in ToonBound. AniList models some of these (e.g. Isekai,
 /// Historical) as *tags* rather than genres — [Genres.isTag] handles routing.
 class Genres {
@@ -64,12 +66,21 @@ enum MangaType {
   manhwa('Manhwa', format: 'MANGA', country: 'KR'),
   manhua('Manhua', format: 'MANGA', country: 'CN'),
   novel('Light Novel', format: 'NOVEL'),
-  oneShot('One-shot', format: 'ONE_SHOT');
+  oneShot('One-shot', format: 'ONE_SHOT'),
+  tv('TV series', format: 'TV', kind: MediaKind.anime),
+  movie('Movie', format: 'MOVIE', kind: MediaKind.anime),
+  ova('OVA', format: 'OVA', kind: MediaKind.anime),
+  ona('ONA (web)', format: 'ONA', kind: MediaKind.anime),
+  donghua('Donghua', country: 'CN', kind: MediaKind.anime);
 
-  const MangaType(this.label, {this.format, this.country});
+  const MangaType(this.label, {this.format, this.country, this.kind = MediaKind.manga});
   final String label;
   final String? format;
   final String? country;
+  final MediaKind kind;
+
+  /// Format filters that apply to [k].
+  static List<MangaType> forKind(MediaKind k) => values.where((t) => t.kind == k).toList();
 }
 
 enum PubStatus {
@@ -82,6 +93,8 @@ enum PubStatus {
   const PubStatus(this.label, this.api);
   final String label;
   final String api;
+
+  String labelFor(MediaKind k) => k == MediaKind.anime && this == releasing ? 'Airing' : label;
 }
 
 const kDemographics = ['Shounen', 'Seinen', 'Shoujo', 'Josei', 'Kids'];
@@ -102,8 +115,10 @@ class MangaQuery {
     this.yearFrom,
     this.yearTo,
     this.sort = MangaSort.popularity,
+    this.kind = MediaKind.manga,
   });
 
+  final MediaKind kind;
   final String? search;
   final List<String> genres;
   final PubStatus? status;
@@ -139,8 +154,10 @@ class MangaQuery {
     int? Function()? yearFrom,
     int? Function()? yearTo,
     MangaSort? sort,
+    MediaKind? kind,
   }) =>
       MangaQuery(
+        kind: kind ?? this.kind,
         search: search ?? this.search,
         genres: genres ?? this.genres,
         status: status != null ? status() : this.status,
@@ -155,7 +172,33 @@ class MangaQuery {
         sort: sort ?? this.sort,
       );
 
-  MangaQuery clearedFilters() => MangaQuery(search: search, sort: sort);
+  MangaQuery clearedFilters() => MangaQuery(search: search, sort: sort, kind: kind);
+
+  bool get isAnime => kind == MediaKind.anime;
+
+  /// The same shelf for anime: anime audiences are larger, so popularity bands
+  /// scale up, and series length is counted in episodes (about 5 chapters each).
+  MangaQuery forKind(MediaKind k) {
+    if (k == kind) return this;
+    if (k == MediaKind.manga) return MangaQuery(search: search, genres: genres, status: status, sort: sort, minScore: minScore);
+    int? scale(int? v) => v == null ? null : v * 3;
+    return MangaQuery(
+      kind: k,
+      search: search,
+      genres: genres,
+      status: status,
+      minScore: minScore,
+      minPopularity: scale(minPopularity),
+      maxPopularity: scale(maxPopularity),
+      maxChapters: maxChapters,
+      yearFrom: yearFrom,
+      yearTo: yearTo,
+      sort: sort,
+    );
+  }
+
+  /// Anime counts episodes: a manga-length limit becomes about a fifth.
+  int? get _maxEpisodes => maxChapters == null ? null : (maxChapters! / 5).round();
 
   List<String> get _genreList => genres.where((g) => !Genres.isTag(g)).toList();
   List<String> get _tagList => [
@@ -166,6 +209,7 @@ class MangaQuery {
   Map<String, dynamic> toVariables() {
     final sortApi = hasSearch && sort == MangaSort.popularity ? ['SEARCH_MATCH', 'POPULARITY_DESC'] : sort.api;
     return {
+      'type': kind.api,
       if (hasSearch) 'search': search!.trim(),
       if (_genreList.isNotEmpty) 'genres': _genreList,
       if (_tagList.isNotEmpty) 'tags': _tagList,
@@ -177,7 +221,8 @@ class MangaQuery {
       if (minScore != null) 'minScore': minScore,
       if (minPopularity != null) 'minPopularity': minPopularity,
       if (maxPopularity != null) 'maxPopularity': maxPopularity,
-      if (maxChapters != null) 'maxChapters': maxChapters,
+      if (maxChapters != null && !isAnime) 'maxChapters': maxChapters,
+      if (maxChapters != null && isAnime) 'maxEpisodes': _maxEpisodes,
       if (excludesNovels) 'formatNotIn': const ['NOVEL'],
       'sort': sortApi,
     };
@@ -185,11 +230,11 @@ class MangaQuery {
 
   /// AniList files prose light novels under MANGA. Curated lists and browsing
   /// hide them unless the user picks a type; a title search still finds them.
-  bool get excludesNovels => type == null && !hasSearch;
+  bool get excludesNovels => !isAnime && type == null && !hasSearch;
 
   /// For aliased multi-shelf queries (values are enums/ints, so inlining is safe).
   String toInlineArgs() {
-    final parts = <String>['type: MANGA', 'isAdult: false'];
+    final parts = <String>['type: ${kind.api}', 'isAdult: false'];
     if (status != null) parts.add('status: ${status!.api}');
     if (type?.format != null) parts.add('format: ${type!.format}');
     if (type?.country != null) parts.add('countryOfOrigin: ${type!.country}');
@@ -197,7 +242,7 @@ class MangaQuery {
     if (minScore != null) parts.add('averageScore_greater: $minScore');
     if (minPopularity != null) parts.add('popularity_greater: $minPopularity');
     if (maxPopularity != null) parts.add('popularity_lesser: $maxPopularity');
-    if (maxChapters != null) parts.add('chapters_lesser: $maxChapters');
+    if (maxChapters != null) parts.add(isAnime ? 'episodes_lesser: $_maxEpisodes' : 'chapters_lesser: $maxChapters');
     parts.add('sort: [${sort.api.join(', ')}]');
     return parts.join(', ');
   }
@@ -205,6 +250,7 @@ class MangaQuery {
   @override
   bool operator ==(Object other) =>
       other is MangaQuery &&
+      other.kind == kind &&
       other.search == search &&
       _listEq(other.genres, genres) &&
       other.status == status &&
@@ -219,7 +265,7 @@ class MangaQuery {
       other.sort == sort;
 
   @override
-  int get hashCode => Object.hash(search, Object.hashAll(genres), status, type, demographic, minScore,
+  int get hashCode => Object.hash(kind, search, Object.hashAll(genres), status, type, demographic, minScore,
       minPopularity, maxPopularity, maxChapters, yearFrom, yearTo, sort);
 
   static bool _listEq(List a, List b) {
@@ -234,7 +280,7 @@ class MangaQuery {
 /// Curated, data-driven shelves. Each is just a query against AniList — no
 /// hand-picked titles. [communityFavorites] comes from ToonBound ratings.
 enum DiscoveryCollection {
-  trendingNow('Trending Now', '話題', 'What everyone is reading about this week',
+  trendingNow('Trending Now', '話題', 'What everyone is talking about this week',
       MangaQuery(sort: MangaSort.trending)),
   highlyRated('Highly Rated', '傑作', 'The best-scored series of all time',
       MangaQuery(sort: MangaSort.score, minPopularity: 8000)),
@@ -242,13 +288,13 @@ enum DiscoveryCollection {
       MangaQuery(sort: MangaSort.score, minScore: 78, minPopularity: 1500, maxPopularity: 12000)),
   beginnerFriendly('Beginner Friendly', '入門', 'Hugely popular, well-loved and not too long',
       MangaQuery(sort: MangaSort.popularity, minScore: 76, maxChapters: 130, status: PubStatus.finished)),
-  underrated('Underrated', '穴場', 'Loved by readers, overlooked by most',
+  underrated('Underrated', '穴場', 'Loved by fans, overlooked by most',
       MangaQuery(sort: MangaSort.popularity, minScore: 74, minPopularity: 12000, maxPopularity: 30000)),
   completedSeries('Completed Series', '完結', 'Finished stories you can binge start to end',
       MangaQuery(sort: MangaSort.popularity, status: PubStatus.finished)),
   recentlyAdded('Recently Added', '新着', 'Fresh entries in the database',
       MangaQuery(sort: MangaSort.added, minPopularity: 150)),
-  communityFavorites('Community Favorites', '推し', 'Top rated by ToonBound readers', null);
+  communityFavorites('Community Favorites', '推し', 'Top rated by the ToonBound community', null);
 
   const DiscoveryCollection(this.title, this.kicker, this.subtitle, this.query);
   final String title;

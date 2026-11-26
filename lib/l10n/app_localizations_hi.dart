@@ -212,4 +212,19 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get supportToonBoundHint =>
       'डेवलपर को टिप दें और ToonBound को मुफ़्त और विज्ञापन-मुक्त रखने में मदद करें';
+
+  @override
+  String get statusWatching => 'देख रहे हैं';
+
+  @override
+  String get statusWantToWatch => 'देखना है';
+
+  @override
+  String get statusCompletedWatching => 'पूरा देखा';
+
+  @override
+  String get mediaManga => 'मंगा';
+
+  @override
+  String get mediaAnime => 'एनीमे';
 }

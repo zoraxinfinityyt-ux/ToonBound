@@ -211,4 +211,19 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get supportToonBoundHint =>
       'Tip the developer and help keep ToonBound free and ad-free';
+
+  @override
+  String get statusWatching => 'Watching';
+
+  @override
+  String get statusWantToWatch => 'Want to Watch';
+
+  @override
+  String get statusCompletedWatching => 'Completed';
+
+  @override
+  String get mediaManga => 'Manga';
+
+  @override
+  String get mediaAnime => 'Anime';
 }

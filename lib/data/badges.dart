@@ -14,6 +14,7 @@ class BadgeStats {
   int? get libraryTotal => _n('library_total');
   int? get completed => _n('completed');
   int? get chaptersLogged => _n('chapters_logged');
+  int? get episodesLogged => _n('episodes_logged');
   int? get genresCompleted => _n('genres_completed');
   int get ratings => _n('ratings') ?? 0;
   int get reviews => _n('reviews') ?? 0;
@@ -81,6 +82,7 @@ final badgeDefs = <BadgeDef>[
   BadgeDef(id: 'collector', name: 'Collector', icon: Icons.collections_bookmark_outlined, unit: 'titles in library', tiers: const [10, 50, 150, 500], value: (s) => s.libraryTotal),
   BadgeDef(id: 'finisher', name: 'Finisher', icon: Icons.task_alt_rounded, unit: 'completed', tiers: const [5, 25, 75, 200], value: (s) => s.completed),
   BadgeDef(id: 'page_turner', name: 'Page turner', icon: Icons.auto_stories_outlined, unit: 'chapters logged', tiers: const [100, 1000, 5000, 20000], value: (s) => s.chaptersLogged),
+  BadgeDef(id: 'binge_watcher', name: 'Binge watcher', icon: Icons.live_tv_outlined, unit: 'episodes logged', tiers: const [50, 500, 2000, 8000], value: (s) => s.episodesLogged),
   BadgeDef(id: 'explorer', name: 'Genre explorer', icon: Icons.explore_outlined, unit: 'genres completed', tiers: const [3, 6, 10, 15], value: (s) => s.genresCompleted),
   BadgeDef(id: 'critic', name: 'Critic', icon: Icons.rate_review_outlined, unit: 'reviews', tiers: const [1, 10, 30, 100], value: (s) => s.reviews),
   BadgeDef(id: 'trusted', name: 'Trusted voice', icon: Icons.thumb_up_alt_outlined, unit: 'likes on reviews', tiers: const [10, 50, 250, 1000], value: (s) => s.reviewLikes),

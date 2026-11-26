@@ -1,5 +1,22 @@
-/// Manga metadata. Source of truth is AniList; a slim copy is mirrored into the
-/// `manga_cache` table so library/review rows can render without API calls.
+/// Whether a title is read (manga, manhwa, manhua) or watched (anime).
+enum MediaKind {
+  manga('MANGA'),
+  anime('ANIME');
+
+  const MediaKind(this.api);
+
+  /// AniList MediaType and the `manga_cache.media_type` value.
+  final String api;
+
+  static MediaKind fromApi(String? v) => v == 'ANIME' ? anime : manga;
+}
+
+/// Manga or anime metadata. Source of truth is AniList; a slim copy is mirrored
+/// into the `manga_cache` table so library/review rows can render without API calls.
+///
+/// The class keeps its historical name. For anime, [chapters] holds the episodes
+/// aired so far (what progress and update alerts count against) and [episodes]
+/// the planned total.
 class Manga {
   const Manga({
     required this.id,
@@ -20,6 +37,13 @@ class Manga {
     this.favourites,
     this.chapters,
     this.volumes,
+    this.kind = MediaKind.manga,
+    this.episodes,
+    this.duration,
+    this.season,
+    this.seasonYear,
+    this.nextEpisode,
+    this.nextAiringAt,
   });
 
   final int id;
@@ -44,6 +68,41 @@ class Manga {
   final int? favourites;
   final int? chapters;
   final int? volumes;
+  final MediaKind kind;
+
+  /// Anime only: planned episode count.
+  final int? episodes;
+
+  /// Anime only: minutes per episode.
+  final int? duration;
+
+  /// Anime only: WINTER / SPRING / SUMMER / FALL.
+  final String? season;
+  final int? seasonYear;
+
+  /// Anime only: the next episode to air and when.
+  final int? nextEpisode;
+  final DateTime? nextAiringAt;
+
+  bool get isAnime => kind == MediaKind.anime;
+
+  /// What progress counts toward: chapters, or for anime the planned episodes
+  /// (falling back to those aired so far).
+  int? get progressTotal => isAnime ? (episodes ?? chapters) : chapters;
+
+  /// "Chapters" or "Episodes", for progress and counts.
+  String get unitLabel => isAnime ? 'Episodes' : 'Chapters';
+
+  /// "readers" or "watchers".
+  String get audienceLabel => isAnime ? 'watchers' : 'readers';
+
+  /// "manga" or "anime", for sentences like "Rate this manga".
+  String get noun => isAnime ? 'anime' : 'manga';
+
+  String? get seasonLabel {
+    if (season == null || seasonYear == null) return null;
+    return '${season![0]}${season!.substring(1).toLowerCase()} $seasonYear';
+  }
 
   String get displayTitle => (titleEnglish?.trim().isNotEmpty ?? false) ? titleEnglish! : title;
 
@@ -66,6 +125,17 @@ class Manga {
   double? get score10 => averageScore == null ? null : averageScore! / 10;
 
   String get typeLabel {
+    if (isAnime) {
+      return switch (format) {
+        'MOVIE' => 'Movie',
+        'TV_SHORT' => 'TV Short',
+        'OVA' => 'OVA',
+        'ONA' => 'ONA',
+        'SPECIAL' => 'Special',
+        'MUSIC' => 'Music',
+        _ => 'Anime',
+      };
+    }
     if (format == 'NOVEL') return 'Light Novel';
     if (format == 'ONE_SHOT') return 'One-shot';
     switch (country) {
@@ -79,10 +149,10 @@ class Manga {
     return 'Manga';
   }
 
-  String? get statusLabel => statusLabelFor(status);
+  String? get statusLabel => statusLabelFor(status, anime: isAnime);
 
-  static String? statusLabelFor(String? s) => switch (s) {
-        'RELEASING' => 'Publishing',
+  static String? statusLabelFor(String? s, {bool anime = false}) => switch (s) {
+        'RELEASING' => anime ? 'Airing' : 'Publishing',
         'FINISHED' => 'Completed',
         'HIATUS' => 'On Hiatus',
         'CANCELLED' => 'Cancelled',
@@ -94,6 +164,12 @@ class Manga {
     final t = (j['title'] as Map?) ?? const {};
     final cover = (j['coverImage'] as Map?) ?? const {};
     final start = (j['startDate'] as Map?) ?? const {};
+    final kind = MediaKind.fromApi(j['type'] as String?);
+    final next = j['nextAiringEpisode'] as Map?;
+    final nextEp = next?['episode'] as int?;
+    final total = j['episodes'] as int?;
+    // Episodes aired so far: one before the next to air, else the full count.
+    final aired = nextEp != null ? nextEp - 1 : total;
     return Manga(
       id: j['id'] as int,
       title: (t['userPreferred'] ?? t['romaji'] ?? t['english'] ?? 'Untitled') as String,
@@ -111,8 +187,17 @@ class Manga {
       popularity: j['popularity'] as int?,
       trending: j['trending'] as int?,
       favourites: j['favourites'] as int?,
-      chapters: j['chapters'] as int?,
+      chapters: kind == MediaKind.anime ? aired : j['chapters'] as int?,
       volumes: j['volumes'] as int?,
+      kind: kind,
+      episodes: total,
+      duration: j['duration'] as int?,
+      season: j['season'] as String?,
+      seasonYear: j['seasonYear'] as int?,
+      nextEpisode: nextEp,
+      nextAiringAt: next?['airingAt'] is int
+          ? DateTime.fromMillisecondsSinceEpoch((next!['airingAt'] as int) * 1000)
+          : null,
     );
   }
 
@@ -131,6 +216,8 @@ class Manga {
         averageScore: j['average_score'] as int?,
         chapters: j['chapters'] as int?,
         volumes: j['volumes'] as int?,
+        kind: MediaKind.fromApi(j['media_type'] as String?),
+        episodes: j['episodes'] as int?,
       );
 
   Map<String, dynamic> toCacheRow() => {
@@ -149,6 +236,8 @@ class Manga {
         'average_score': averageScore,
         'chapters': chapters,
         'volumes': volumes,
+        'media_type': kind.api,
+        'episodes': episodes,
       };
 
   @override
@@ -201,6 +290,9 @@ class MangaDetails {
     this.source,
     this.meanScore,
     this.siteUrl,
+    this.studios = const [],
+    this.trailer,
+    this.streaming = const [],
   });
 
   final Manga manga;
@@ -214,6 +306,15 @@ class MangaDetails {
   final String? source;
   final int? meanScore;
   final String? siteUrl;
+
+  /// Anime only: main animation studios.
+  final List<String> studios;
+
+  /// Anime only: official trailer.
+  final Trailer? trailer;
+
+  /// Anime only: legal streaming sites from AniList (never piracy links).
+  final List<ExternalLink> streaming;
 
   String? get demographic {
     for (final t in tags) {
@@ -230,6 +331,7 @@ class MangaDetails {
     final staffEdges = ((j['staff'] as Map?)?['edges'] as List?) ?? const [];
     final relEdges = ((j['relations'] as Map?)?['edges'] as List?) ?? const [];
     final recNodes = ((j['recommendations'] as Map?)?['nodes'] as List?) ?? const [];
+    final trailer = j['trailer'] as Map?;
     return MangaDetails(
       manga: Manga.fromAniList(j),
       description: cleanDescription(j['description'] as String?),
@@ -252,7 +354,10 @@ class MangaDetails {
               ))
           .toList(),
       relations: relEdges
-          .where((e) => e['node'] != null && e['node']['type'] == 'MANGA' && e['node']['isAdult'] != true)
+          .where((e) =>
+              e['node'] != null &&
+              (e['node']['type'] == 'MANGA' || e['node']['type'] == 'ANIME') &&
+              e['node']['isAdult'] != true)
           .map((e) => RelatedManga(e['relationType'] as String? ?? 'RELATED', Manga.fromAniList(e['node'])))
           .toList(),
       recommendations: recNodes
@@ -264,6 +369,15 @@ class MangaDetails {
       source: j['source'] as String?,
       meanScore: j['meanScore'] as int?,
       siteUrl: j['siteUrl'] as String?,
+      studios: ((((j['studios'] as Map?)?['nodes']) as List?) ?? const [])
+          .map((n) => n['name'] as String?)
+          .whereType<String>()
+          .toList(),
+      trailer: Trailer.from(trailer?['site'] as String?, trailer?['id'] as String?),
+      streaming: ((j['externalLinks'] as List?) ?? const [])
+          .where((l) => l != null && l['type'] == 'STREAMING' && l['url'] != null)
+          .map((l) => ExternalLink(site: (l['site'] ?? 'Watch') as String, url: l['url'] as String))
+          .toList(),
     );
   }
 
@@ -282,6 +396,27 @@ class MangaDetails {
     s = s.replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();
     return s;
   }
+}
+
+/// Official trailer hosted on YouTube or Dailymotion.
+class Trailer {
+  const Trailer._(this.url);
+  final String url;
+
+  static Trailer? from(String? site, String? id) {
+    if (id == null || id.isEmpty) return null;
+    return switch (site) {
+      'youtube' => Trailer._('https://www.youtube.com/watch?v=$id'),
+      'dailymotion' => Trailer._('https://www.dailymotion.com/video/$id'),
+      _ => null,
+    };
+  }
+}
+
+class ExternalLink {
+  const ExternalLink({required this.site, required this.url});
+  final String site;
+  final String url;
 }
 
 /// A page of results from a paginated source.

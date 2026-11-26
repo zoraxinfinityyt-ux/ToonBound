@@ -104,6 +104,27 @@ class WelcomeSeen extends Notifier<bool> {
 
 final welcomeSeenProvider = NotifierProvider<WelcomeSeen, bool>(WelcomeSeen.new);
 
+/// Manga or anime: what Home, Discover, Search and Browse show. Remembered.
+class MediaKindNotifier extends Notifier<MediaKind> {
+  static const _key = 'mv.mediaKind';
+
+  @override
+  MediaKind build() {
+    ref.watch(prefsProvider.future).then((p) {
+      final saved = MediaKind.fromApi(p.getString(_key));
+      if (saved != state) state = saved;
+    });
+    return MediaKind.manga;
+  }
+
+  Future<void> set(MediaKind k) async {
+    state = k;
+    (await ref.read(prefsProvider.future)).setString(_key, k.api);
+  }
+}
+
+final mediaKindProvider = NotifierProvider<MediaKindNotifier, MediaKind>(MediaKindNotifier.new);
+
 // -----------------------------------------------------------------------------
 // Session
 // -----------------------------------------------------------------------------
@@ -201,7 +222,8 @@ final myProfileProvider = Provider<Profile?>((ref) => ref.watch(sessionProvider.
 // Manga discovery
 // -----------------------------------------------------------------------------
 
-final homeFeedProvider = FutureProvider<HomeFeed>((ref) => ref.watch(anilistProvider).homeFeed());
+final homeFeedProvider =
+    FutureProvider<HomeFeed>((ref) => ref.watch(anilistProvider).homeFeed(ref.watch(mediaKindProvider)));
 
 final mangaDetailsProvider = FutureProvider.autoDispose.family<MangaDetails, int>((ref, id) {
   final link = ref.keepAlive();
@@ -210,8 +232,8 @@ final mangaDetailsProvider = FutureProvider.autoDispose.family<MangaDetails, int
   return ref.watch(anilistProvider).details(id);
 });
 
-final collectionsProvider =
-    FutureProvider<Map<DiscoveryCollection, List<Manga>>>((ref) => ref.watch(anilistProvider).collections());
+final collectionsProvider = FutureProvider<Map<DiscoveryCollection, List<Manga>>>(
+    (ref) => ref.watch(anilistProvider).collections(ref.watch(mediaKindProvider)));
 
 final mangaByIdsProvider = FutureProvider.autoDispose.family<List<Manga>, String>((ref, csv) {
   final ids = csv.isEmpty ? <int>[] : csv.split(',').map(int.parse).toList();
@@ -220,7 +242,7 @@ final mangaByIdsProvider = FutureProvider.autoDispose.family<List<Manga>, String
 
 final communityTopProvider = FutureProvider.autoDispose((ref) {
   if (!Env.hasBackend) return Future.value(const <({Manga manga, double average, int count})>[]);
-  return ref.watch(ratingRepoProvider).communityTop();
+  return ref.watch(ratingRepoProvider).communityTop(ref.watch(mediaKindProvider));
 });
 
 class MangaSearchArgs {
@@ -495,13 +517,16 @@ final libraryUpdatesProvider = FutureProvider.autoDispose<List<LibraryUpdate>>((
       changes.add(switch (m.status) {
         'FINISHED' => 'Series finished',
         'HIATUS' => 'Went on hiatus',
-        'RELEASING' => e.seenStatus == 'HIATUS' ? 'Back from hiatus' : 'Now publishing',
+        'RELEASING' => e.seenStatus == 'HIATUS' ? 'Back from hiatus' : (m.isAnime ? 'Now airing' : 'Now publishing'),
         'CANCELLED' => 'Cancelled',
-        _ => 'Status changed to ${Manga.statusLabelFor(m.status) ?? m.status}',
+        _ => 'Status changed to ${Manga.statusLabelFor(m.status, anime: m.isAnime) ?? m.status}',
       });
     }
     if (m.chapters != null && (e.seenChapters == null || m.chapters! > e.seenChapters!)) {
-      changes.add(e.seenChapters == null ? '${m.chapters} chapters total' : '+${m.chapters! - e.seenChapters!} chapters (now ${m.chapters})');
+      final unit = m.isAnime ? 'episodes' : 'chapters';
+      changes.add(e.seenChapters == null
+          ? '${m.chapters} $unit ${m.isAnime ? 'aired' : 'total'}'
+          : '+${m.chapters! - e.seenChapters!} $unit (now ${m.chapters})');
     }
     if (m.volumes != null && (e.seenVolumes == null || m.volumes! > e.seenVolumes!)) {
       changes.add(e.seenVolumes == null ? '${m.volumes} volumes total' : 'New volume — now ${m.volumes}');

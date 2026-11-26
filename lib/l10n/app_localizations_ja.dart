@@ -210,4 +210,19 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get supportToonBoundHint => '開発者にチップを送って、ToonBoundを無料・広告なしに保つ手助けを';
+
+  @override
+  String get statusWatching => '視聴中';
+
+  @override
+  String get statusWantToWatch => '見たい';
+
+  @override
+  String get statusCompletedWatching => '視聴完了';
+
+  @override
+  String get mediaManga => 'マンガ';
+
+  @override
+  String get mediaAnime => 'アニメ';
 }

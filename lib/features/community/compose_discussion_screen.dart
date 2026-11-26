@@ -324,7 +324,7 @@ class _ComposeDiscussionScreenState extends ConsumerState<ComposeDiscussionScree
                       Panel(
                         padding: const EdgeInsets.all(10),
                         onTap: () async {
-                          final m = await showMangaPicker(context, title: 'Attach a manga');
+                          final m = await showMangaPicker(context, title: 'Attach a manga or anime');
                           if (m != null) {
                             setState(() {
                               _manga = m;

@@ -501,6 +501,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tip the developer and help keep ToonBound free and ad-free'**
   String get supportToonBoundHint;
+
+  /// No description provided for @statusWatching.
+  ///
+  /// In en, this message translates to:
+  /// **'Watching'**
+  String get statusWatching;
+
+  /// No description provided for @statusWantToWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Want to Watch'**
+  String get statusWantToWatch;
+
+  /// No description provided for @statusCompletedWatching.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get statusCompletedWatching;
+
+  /// No description provided for @mediaManga.
+  ///
+  /// In en, this message translates to:
+  /// **'Manga'**
+  String get mediaManga;
+
+  /// No description provided for @mediaAnime.
+  ///
+  /// In en, this message translates to:
+  /// **'Anime'**
+  String get mediaAnime;
 }
 
 class _AppLocalizationsDelegate

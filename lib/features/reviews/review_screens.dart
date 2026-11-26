@@ -105,7 +105,7 @@ class _ComposeReviewScreenState extends ConsumerState<ComposeReviewScreen> {
   }
 
   Future<void> _pickManga() async {
-    final m = await showMangaPicker(context, title: 'Which manga are you reviewing?');
+    final m = await showMangaPicker(context, title: 'What are you reviewing?');
     if (m == null) return;
     setState(() {
       _manga = m;

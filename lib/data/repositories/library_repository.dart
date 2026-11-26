@@ -184,8 +184,9 @@ class RatingRepository {
         ];
       });
 
-  Future<List<({Manga manga, double average, int count})>> communityTop() => guard(() async {
-        final rows = await sb.rpc('community_top_manga', params: {'min_ratings': 1, 'max_rows': 20});
+  Future<List<({Manga manga, double average, int count})>> communityTop([MediaKind kind = MediaKind.manga]) =>
+      guard(() async {
+        final rows = await sb.rpc('community_top_media', params: {'p_type': kind.api, 'min_ratings': 1, 'max_rows': 20});
         final list = (rows as List).cast<Map<String, dynamic>>();
         if (list.isEmpty) return const [];
         final ids = list.map((r) => r['manga_id'] as int).toList();
