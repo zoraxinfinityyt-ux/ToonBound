@@ -3,7 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 /// Tip-jar page (Razorpay, Ko-fi, ...). The "Support ToonBound" entry in Settings
 /// is hidden while this is empty. It's a public page, so a constant is fine.
-const kSupportUrl = '';
+const kSupportUrl = 'https://rzp.io/rzp/Gvn9dUqm';
 
 /// Web only: Google Play requires its own billing for payments made from inside
 /// an app it distributes, so the Android build never links to an outside tip page.
