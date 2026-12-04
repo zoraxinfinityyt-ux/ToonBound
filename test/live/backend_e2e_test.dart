@@ -18,6 +18,7 @@ import 'package:toonbound/data/badges.dart';
 import 'package:toonbound/data/models/manga.dart';
 import 'package:toonbound/data/models/social.dart';
 import 'package:toonbound/data/repositories/community_repository.dart';
+import 'package:toonbound/data/repositories/message_repository.dart';
 import 'package:toonbound/state/paged.dart';
 import 'package:toonbound/state/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -498,6 +499,58 @@ void main() {
     expect(await db.storage.from('post-images').list(path: uid1), isEmpty);
     // ignore: avoid_print
     print('fan art check result: ${art.artStatus}');
+  }, skip: !enabled);
+
+  test('12e. direct messages: requests, blocks and privacy', () async {
+    final db = Supabase.instance.client;
+    final dms = MessageRepository();
+    await signInAs(_email1, _pass1);
+
+    // Clients can't write chats or messages directly.
+    await expectLater(db.from('messages').insert({'conversation_id': '00000000-0000-0000-0000-000000000000', 'sender_id': uid1, 'body': 'x'}),
+        throwsA(isA<PostgrestException>()));
+    await expectLater(dms.start(uid1), throwsA(isA<AppException>()), reason: 'no chatting with yourself');
+
+    final id = await dms.start(uid2);
+    expect(await dms.start(uid2), id, reason: 'one chat per pair');
+    final conv = await dms.conversation(id);
+    if (conv.isRequest) expect(conv.requestedByMe, isTrue);
+    final hi = await dms.send(id, '  hi from the live test  ');
+    expect(hi.body, 'hi from the live test');
+
+    // The other person sees it (in Requests if it was a request) and accepts by replying.
+    await signInAs(_email2, _pass2);
+    final inbox = await dms.inbox();
+    final mine = inbox.firstWhere((c) => c.id == id);
+    expect(mine.other.id, uid1);
+    expect(mine.unread, isTrue);
+    expect(mine.isIncomingRequest, conv.isRequest);
+    final reply = await dms.send(id, 'hey!');
+    expect((await dms.conversation(id)).isRequest, isFalse, reason: 'replying accepts a request');
+    await dms.markRead(id);
+    expect((await dms.inbox()).firstWhere((c) => c.id == id).unread, isFalse);
+
+    // Blocking stops messages both ways.
+    await db.from('blocks').insert({'blocker_id': uid2, 'blocked_id': uid1});
+    await signInAs(_email1, _pass1);
+    await expectLater(dms.send(id, 'are you there?'), throwsA(isA<AppException>()));
+    // Only messages in your own chats can be reported; the other person's message can.
+    await c.read(reportRepoProvider).report(ReportTarget.message, reply.id, ReportReason.harassment);
+    await expectLater(
+      c.read(reportRepoProvider).report(ReportTarget.message, '00000000-0000-0000-0000-000000000001', ReportReason.spam),
+      throwsA(isA<AppException>()),
+    );
+    await db.from('reports').delete().eq('reporter_id', uid1).eq('entity_type', 'message');
+
+    await signInAs(_email2, _pass2);
+    await db.from('blocks').delete().eq('blocker_id', uid2).eq('blocked_id', uid1);
+
+    // "Delete chat" clears it for me only.
+    await dms.clear(id);
+    expect(await dms.messages(id), isEmpty);
+    await signInAs(_email1, _pass1);
+    expect((await dms.messages(id)).map((m) => m.body), containsAll(['hi from the live test', 'hey!']));
+    await dms.clear(id);
   }, skip: !enabled);
 
   test('13. cleanup: owners delete their content; counters stay consistent', () async {

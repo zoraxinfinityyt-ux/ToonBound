@@ -193,9 +193,10 @@ class _QueueCardState extends ConsumerState<_QueueCard> {
             const LinearProgressIndicator()
           else
             Wrap(spacing: 6, runSpacing: 6, children: [
-              if (!it.missing) OutlinedButton.icon(onPressed: _open, icon: const Icon(Icons.open_in_new, size: 16), label: const Text('Open')),
+              // Direct messages can't be opened: moderators see only the reported message.
+              if (!it.missing && it.type != 'message') OutlinedButton.icon(onPressed: _open, icon: const Icon(Icons.open_in_new, size: 16), label: const Text('Open')),
               if (!it.missing && !isProfile && status == 'visible') ...[
-                OutlinedButton(onPressed: () => _act('hide'), child: const Text('Hide')),
+                if (it.type != 'message') OutlinedButton(onPressed: () => _act('hide'), child: const Text('Hide')),
                 FilledButton.tonal(onPressed: () => _act('remove'), child: const Text('Remove')),
               ],
               if (!it.missing && !isProfile && status != 'visible') OutlinedButton(onPressed: () => _act('restore'), child: const Text('Restore')),

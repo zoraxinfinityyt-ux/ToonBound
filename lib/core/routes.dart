@@ -22,6 +22,7 @@ class Routes {
   static void collection(BuildContext c, String key) => c.push('/collection/$key');
   static void browse(BuildContext c) => c.push('/browse');
   static void notifications(BuildContext c) => c.push('/notifications');
+  static void chat(BuildContext c, String conversationId) => c.push('/messages/$conversationId');
   static void editProfile(BuildContext c) => c.push('/settings/profile');
   static void settings(BuildContext c) => c.push('/settings');
   static void login(BuildContext c) => c.push('/auth/login');

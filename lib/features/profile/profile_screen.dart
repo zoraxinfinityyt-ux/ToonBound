@@ -22,6 +22,7 @@ import '../library/library_screen.dart';
 import '../reviews/review_screens.dart';
 import '../shelves/shelves_screens.dart';
 import '../fan_art/fan_art_widgets.dart';
+import '../messages/messages_screens.dart';
 
 class MyProfileScreen extends ConsumerWidget {
   const MyProfileScreen({super.key});
@@ -246,8 +247,11 @@ class _ProfileHeader extends ConsumerWidget {
             const Spacer(),
             if (isMe)
               OutlinedButton.icon(onPressed: () => Routes.editProfile(context), icon: const Icon(Icons.edit_outlined, size: 16), label: const Text('Edit profile'))
-            else
-              if (!blocked) _FollowButton(targetId: p.id),
+            else if (!blocked) ...[
+              IconButton.outlined(tooltip: 'Message', onPressed: () => openChatWith(context, ref, p), icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18)),
+              const SizedBox(width: Space.sm),
+              _FollowButton(targetId: p.id),
+            ],
           ]),
         ]),
       ),

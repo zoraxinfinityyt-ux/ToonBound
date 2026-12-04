@@ -16,6 +16,7 @@ import '../../widgets/primitives.dart';
 import '../../widgets/sheets.dart';
 import '../../widgets/states.dart';
 import '../shell/app_shell.dart';
+import '../messages/messages_screens.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -142,6 +143,7 @@ class _Greeting extends ConsumerWidget {
           ),
           IconButton(tooltip: 'Search', onPressed: () => Routes.search(context), icon: const Icon(Icons.search_rounded)),
           if (session.signedIn) ...[
+            const MessagesIconButton(),
             IconButton(
               tooltip: 'Notifications',
               onPressed: () => Routes.notifications(context),

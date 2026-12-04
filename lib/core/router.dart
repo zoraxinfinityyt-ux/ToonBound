@@ -29,8 +29,9 @@ import '../features/library/wrapped_screen.dart';
 import '../features/reviews/review_screens.dart';
 import '../features/shell/app_shell.dart';
 import '../state/providers.dart';
+import '../features/messages/messages_screens.dart';
 
-const _protected = ['/write-review', '/new-discussion', '/new-fan-art', '/notifications', '/settings/profile', '/settings/blocked', '/moderation', '/import', '/shelves', '/wrapped', '/onboarding'];
+const _protected = ['/write-review', '/new-discussion', '/new-fan-art', '/messages', '/notifications', '/settings/profile', '/settings/blocked', '/moderation', '/import', '/shelves', '/wrapped', '/onboarding'];
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier(0);
@@ -144,6 +145,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, s) => FollowsScreen(username: s.pathParameters['username']!, followers: false),
       ),
       GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
+      GoRoute(path: '/messages', builder: (_, _) => const MessagesScreen()),
+      GoRoute(path: '/messages/:id', builder: (_, s) => ChatScreen(conversationId: s.pathParameters['id']!)),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(path: '/settings/profile', builder: (_, _) => const EditProfileScreen()),
       GoRoute(path: '/settings/blocked', builder: (_, _) => const BlockedUsersScreen()),

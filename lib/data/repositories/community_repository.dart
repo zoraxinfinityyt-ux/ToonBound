@@ -461,7 +461,7 @@ enum ReportReason {
   String get db => this == offTopic ? 'off_topic' : name;
 }
 
-enum ReportTarget { review, discussion, reply, profile }
+enum ReportTarget { review, discussion, reply, profile, message }
 
 class ReportRepository {
   Future<void> report(ReportTarget target, String id, ReportReason reason, {String? details}) => guard(() async {
