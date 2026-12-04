@@ -1,19 +1,19 @@
 {
-  "version": "1.1.0",
-  "build": "1.1.0+2",
-  "date": "2026-12-04T13:51:31.448Z",
+  "version": "1.2.0",
+  "build": "1.2.0+3",
+  "date": "2026-12-04T15:01:50.035Z",
   "minAndroid": "7.0",
   "certSha256": "A4:0E:F8:65:A8:94:33:EB:56:C5:5D:9C:F1:CA:06:10:76:76:8F:E1:84:E7:C3:2D:9C:1C:DE:7A:4C:7A:DE:84",
   "files": {
     "arm64": {
-      "url": "https://iajkfkzenqtodmlnoftf.supabase.co/storage/v1/object/public/releases/toonbound-1.1.0-arm64.apk?download=ToonBound-1.1.0.apk",
-      "bytes": 24400689,
-      "sha256": "ee3f00803adf67eb11b766579035cffffc25166c75ac43bc3faf56d6e7b619f1"
+      "url": "https://iajkfkzenqtodmlnoftf.supabase.co/storage/v1/object/public/releases/toonbound-1.2.0-arm64.apk?download=ToonBound-1.2.0.apk",
+      "bytes": 24466421,
+      "sha256": "1a0bdee723ed8da9175e0483863fdae8d7b719e000c0cc62802565b1ff3ddbcf"
     },
     "arm32": {
-      "url": "https://iajkfkzenqtodmlnoftf.supabase.co/storage/v1/object/public/releases/toonbound-1.1.0-arm32.apk?download=ToonBound-1.1.0-32bit.apk",
-      "bytes": 21954261,
-      "sha256": "0e2f15f6123a1f1ffea592f5710567df876ca0fed6892ca25b8911bc124772f4"
+      "url": "https://iajkfkzenqtodmlnoftf.supabase.co/storage/v1/object/public/releases/toonbound-1.2.0-arm32.apk?download=ToonBound-1.2.0-32bit.apk",
+      "bytes": 22003613,
+      "sha256": "bb01bf9f7151ed35f3d3de6adc5e3d6206367e808e8db196af2dc430e89737b1"
     }
   }
 }
