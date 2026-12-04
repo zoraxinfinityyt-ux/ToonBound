@@ -451,6 +451,55 @@ void main() {
     await shelves.delete(s.id);
   }, skip: !enabled);
 
+  test('12d. fan art is checked before it goes public and can\'t bypass the check', () async {
+    final db = Supabase.instance.client;
+    await signInAs(_email1, _pass1);
+    final repo = c.read(discussionRepoProvider);
+
+    // Only the author's own uploads are accepted as fan art.
+    await expectLater(
+      db.from('discussions').insert({
+        'user_id': uid1, 'title': 'Sneaky', 'body': '', 'category': 'fan_art',
+        'image_urls': ['https://example.com/x.png'],
+      }),
+      throwsA(isA<PostgrestException>()),
+    );
+
+    // A real, safe picture: a manga cover from AniList.
+    final bytes = (await HttpClient().getUrl(Uri.parse(berserk.coverUrl!)).then((r) => r.close()).then(
+          (res) => res.fold<List<int>>(<int>[], (a, b) => a..addAll(b)),
+        ));
+    final url = await repo.uploadPostImage(Uint8List.fromList(bytes), 'jpeg');
+    final art = await repo.create(
+      title: 'Guts', body: '', category: DiscussionCategory.fanArt, tags: const [], spoiler: false,
+      manga: berserk, imageUrls: [url], artCredit: 'Kentaro Miura (cover art)',
+    );
+    expect(art.isFanArt, isTrue);
+    expect(art.artCredit, 'Kentaro Miura (cover art)');
+    // approved when the Sightengine keys are set; review (held for a moderator) when not.
+    expect(art.artStatus, isIn(['approved', 'review']));
+
+    // The author can't publish it themselves.
+    await db.from('discussions').update({'art_status': 'approved', 'moderation_status': 'visible'}).eq('id', art.id);
+    final row = await db.from('discussions').select('art_status, moderation_status').eq('id', art.id).single();
+    expect(row['art_status'], art.artStatus);
+
+    await signInAs(_email2, _pass2);
+    final seen = await db.from('discussions').select('id').eq('id', art.id);
+    if (art.artStatus == 'approved') {
+      expect(art.imageUrls.single, contains('/fan-art/$uid1/${art.id}/'), reason: 'moved to the server-owned bucket');
+      expect(seen, hasLength(1));
+    } else {
+      expect(seen, isEmpty, reason: 'unchecked art stays hidden');
+    }
+
+    await signInAs(_email1, _pass1);
+    await repo.delete(art.id, imageUrls: art.imageUrls);
+    expect(await db.storage.from('post-images').list(path: uid1), isEmpty);
+    // ignore: avoid_print
+    print('fan art check result: ${art.artStatus}');
+  }, skip: !enabled);
+
   test('13. cleanup: owners delete their content; counters stay consistent', () async {
     // user 2 removes their reply and follow
     await signInAs(_email2, _pass2);

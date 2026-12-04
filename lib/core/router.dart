@@ -30,7 +30,7 @@ import '../features/reviews/review_screens.dart';
 import '../features/shell/app_shell.dart';
 import '../state/providers.dart';
 
-const _protected = ['/write-review', '/new-discussion', '/notifications', '/settings/profile', '/settings/blocked', '/moderation', '/import', '/shelves', '/wrapped', '/onboarding'];
+const _protected = ['/write-review', '/new-discussion', '/new-fan-art', '/notifications', '/settings/profile', '/settings/blocked', '/moderation', '/import', '/shelves', '/wrapped', '/onboarding'];
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier(0);
@@ -128,6 +128,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, s) => ComposeReviewScreen(editId: s.pathParameters['id'], manga: s.extra as Manga?),
       ),
       GoRoute(path: '/new-discussion', builder: (_, s) => ComposeDiscussionScreen(manga: s.extra as Manga?)),
+      GoRoute(path: '/new-fan-art', builder: (_, s) => ComposeDiscussionScreen(manga: s.extra as Manga?, fanArt: true)),
       GoRoute(path: '/discussion/:id', builder: (_, s) => DiscussionScreen(id: s.pathParameters['id']!)),
       GoRoute(
         path: '/discussion/:id/edit',

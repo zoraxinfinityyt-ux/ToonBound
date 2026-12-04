@@ -15,6 +15,7 @@ import '../../widgets/primitives.dart';
 import '../../widgets/sheets.dart';
 import '../../widgets/states.dart';
 import '../reviews/review_screens.dart';
+import '../fan_art/fan_art_widgets.dart';
 
 class CommunityScreen extends ConsumerStatefulWidget {
   const CommunityScreen({super.key});
@@ -24,7 +25,7 @@ class CommunityScreen extends ConsumerStatefulWidget {
 }
 
 class _CommunityScreenState extends ConsumerState<CommunityScreen> with SingleTickerProviderStateMixin {
-  late final _tabs = TabController(length: 3, vsync: this);
+  late final _tabs = TabController(length: 4, vsync: this);
   DiscussionSort _sort = DiscussionSort.trending;
   DiscussionCategory? _category;
   ReviewSort _reviewSort = ReviewSort.recent;
@@ -67,9 +68,19 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> with SingleTi
       );
     }
     final onDiscussions = _tabs.index == 0;
-    final onReviews = _tabs.index == 1;
+    final onArt = _tabs.index == 1;
+    final onReviews = _tabs.index == 2;
     return Scaffold(
-      floatingActionButton: !onReviews
+      floatingActionButton: onArt
+          ? FloatingActionButton.extended(
+              onPressed: () => postFanArt(context, ref),
+              backgroundColor: c.accent,
+              foregroundColor: c.onAccent,
+              shape: const RoundedRectangleBorder(borderRadius: Radii.r6),
+              icon: const Icon(Icons.palette_outlined),
+              label: const Text('Post fan art'),
+            )
+          : !onReviews
           ? FloatingActionButton.extended(
               onPressed: _compose,
               backgroundColor: c.accent,
@@ -112,7 +123,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> with SingleTi
                 controller: _tabs,
                 isScrollable: true,
                 padding: const EdgeInsets.symmetric(horizontal: Space.sm),
-                tabs: const [Tab(text: 'Discussions'), Tab(text: 'Reviews'), Tab(text: 'Following')],
+                tabs: const [Tab(text: 'Discussions'), Tab(text: 'Fan Art'), Tab(text: 'Reviews'), Tab(text: 'Following')],
               ),
             ),
           ),
@@ -179,7 +190,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> with SingleTi
                         padding: const EdgeInsets.only(right: 6),
                         child: ChoiceChip(label: const Text('All'), selected: _category == null, onSelected: (_) => setState(() => _category = null)),
                       ),
-                      for (final cat in DiscussionCategory.values)
+                      for (final cat in DiscussionCategory.values.where((c) => c != DiscussionCategory.fanArt))
                         Padding(
                           padding: const EdgeInsets.only(right: 6),
                           child: ChoiceChip(
@@ -221,6 +232,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> with SingleTi
             emptyMessage: _q.isNotEmpty ? 'Nothing matches "$_q".' : 'Be the first to start a conversation in this space.',
             onCompose: _q.isEmpty ? _compose : null,
           ),
+          FanArtGallery(args: fanArtArgs(), onPost: () => postFanArt(context, ref)),
           ReviewFeedList(
             args: (mangaId: null, userId: null, sort: _reviewSort),
             emptyMessage: 'No one has reviewed anything yet. Your take could be the first.',

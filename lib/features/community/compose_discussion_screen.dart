@@ -16,9 +16,12 @@ import '../../widgets/states.dart';
 import 'discussion_screen.dart';
 
 class ComposeDiscussionScreen extends ConsumerStatefulWidget {
-  const ComposeDiscussionScreen({super.key, this.manga, this.editId});
+  const ComposeDiscussionScreen({super.key, this.manga, this.editId, this.fanArt = false});
   final Manga? manga;
   final String? editId;
+
+  /// Post fan art: images required, short title, optional caption, artist credit.
+  final bool fanArt;
 
   @override
   ConsumerState<ComposeDiscussionScreen> createState() => _ComposeDiscussionScreenState();
@@ -37,7 +40,14 @@ class _ComposeDiscussionScreenState extends ConsumerState<ComposeDiscussionScree
   final _removedOriginal = <String>[];
   bool _uploading = false;
   final _tags = <String>[];
-  late DiscussionCategory _category = widget.manga != null ? DiscussionCategory.mangaSpecific : DiscussionCategory.general;
+  late DiscussionCategory _category = widget.fanArt
+      ? DiscussionCategory.fanArt
+      : widget.manga != null
+          ? DiscussionCategory.mangaSpecific
+          : DiscussionCategory.general;
+  bool get _isArt => _category == DiscussionCategory.fanArt;
+  final _credit = TextEditingController();
+  bool _ownArt = true;
   Manga? _manga;
   bool _spoiler = false;
   bool _busy = false;
@@ -66,6 +76,8 @@ class _ComposeDiscussionScreenState extends ConsumerState<ComposeDiscussionScree
         _spoiler = d.spoiler;
         _images.addAll(d.imageUrls);
         _originalImages.addAll(d.imageUrls);
+        _credit.text = d.artCredit ?? '';
+        _ownArt = d.artCredit == null;
       });
     } catch (_) {
       setState(() => _error = 'This discussion could not be loaded for editing.');
@@ -78,6 +90,7 @@ class _ComposeDiscussionScreenState extends ConsumerState<ComposeDiscussionScree
   void dispose() {
     _title.dispose();
     _body.dispose();
+    _credit.dispose();
     _tag.dispose();
     _tagFocus.dispose();
     _bodyFocus.dispose();
@@ -152,6 +165,10 @@ class _ComposeDiscussionScreenState extends ConsumerState<ComposeDiscussionScree
     setState(() => _error = null);
     if (!_form.currentState!.validate()) return;
     if (_uploading) return;
+    if (_isArt && _images.isEmpty) {
+      setState(() => _error = 'Add at least one image of your art.');
+      return;
+    }
     setState(() => _busy = true);
     try {
       final repo = ref.read(discussionRepoProvider);
@@ -165,17 +182,32 @@ class _ComposeDiscussionScreenState extends ConsumerState<ComposeDiscussionScree
             spoiler: _spoiler,
             manga: _manga,
             imageUrls: _images,
-            removedImageUrls: _removedOriginal);
+            removedImageUrls: _removedOriginal,
+            artCredit: _ownArt ? null : _credit.text);
         ref.invalidate(discussionProvider(d.id));
       } else {
         d = await repo.create(
-            title: _title.text, body: _body.text, category: _category, tags: _tags, spoiler: _spoiler, manga: _manga, imageUrls: _images);
+            title: _title.text,
+            body: _body.text,
+            category: _category,
+            tags: _tags,
+            spoiler: _spoiler,
+            manga: _manga,
+            imageUrls: _images,
+            artCredit: _ownArt ? null : _credit.text);
       }
       _uploadedNow.clear();
       invalidateDiscussionCaches(ref);
       _dirty = false;
       if (!mounted) return;
-      showSnack(context, widget.editId != null ? 'Discussion updated' : 'Discussion published');
+      showSnack(
+          context,
+          switch (d.artStatus) {
+            'blocked' => 'Your art was removed: explicit content isn\'t allowed',
+            'review' || 'checking' => 'Saved. A moderator will review your art shortly',
+            'approved' => 'Your fan art is live!',
+            _ => widget.editId != null ? 'Discussion updated' : 'Discussion published',
+          });
       if (widget.editId != null) {
         context.pop();
       } else {
@@ -204,7 +236,7 @@ class _ComposeDiscussionScreenState extends ConsumerState<ComposeDiscussionScree
       },
       child: Scaffold(
         appBar: AppBar(leading: const BackOrHome(), 
-          title: Text(editing ? 'Edit discussion' : 'New discussion'),
+          title: Text(_isArt ? (editing ? 'Edit fan art' : 'Post fan art') : (editing ? 'Edit discussion' : 'New discussion')),
           actions: [
             Padding(
               padding: const EdgeInsets.only(right: Space.md),
@@ -232,10 +264,19 @@ class _ComposeDiscussionScreenState extends ConsumerState<ComposeDiscussionScree
                           padding: const EdgeInsets.only(bottom: Space.lg),
                           child: Panel(borderColor: c.danger, child: Text(_error!, style: context.text.bodySmall?.copyWith(color: c.ink))),
                         ),
+                      if (_isArt)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: Space.lg),
+                          child: Text(
+                            'Share art of your favorite manga and anime. Suggestive art is fine; nudity and sexual content are removed automatically.',
+                            style: context.text.bodySmall,
+                          ),
+                        )
+                      else ...[
                       Text('Category', style: context.text.titleSmall),
                       const SizedBox(height: Space.sm),
                       Wrap(spacing: 6, runSpacing: 6, children: [
-                        for (final cat in DiscussionCategory.values)
+                        for (final cat in DiscussionCategory.values.where((c) => c != DiscussionCategory.fanArt))
                           ChoiceChip(
                             avatar: Icon(cat.icon, size: 15),
                             label: Text(cat.label),
@@ -247,12 +288,15 @@ class _ComposeDiscussionScreenState extends ConsumerState<ComposeDiscussionScree
                           ),
                       ]),
                       const SizedBox(height: Space.xl),
+                      ],
                       TextFormField(
                         controller: _title,
                         maxLength: 150,
                         textCapitalization: TextCapitalization.sentences,
-                        decoration: const InputDecoration(labelText: 'Title', hintText: 'Ask a question or make your case'),
-                        validator: (v) => (v == null || v.trim().length < 5) ? 'Titles need at least 5 characters' : null,
+                        decoration: InputDecoration(labelText: 'Title', hintText: _isArt ? 'Name your piece' : 'Ask a question or make your case'),
+                        validator: (v) => (v == null || v.trim().length < (_isArt ? 1 : 5))
+                            ? (_isArt ? 'Give your art a title' : 'Titles need at least 5 characters')
+                            : null,
                       ),
                       const SizedBox(height: Space.md),
                       FormattingToolbar(controller: _body, focusNode: _bodyFocus),
@@ -260,11 +304,14 @@ class _ComposeDiscussionScreenState extends ConsumerState<ComposeDiscussionScree
                         controller: _body,
                         focusNode: _bodyFocus,
                         maxLength: 10000,
-                        minLines: 8,
+                        minLines: _isArt ? 3 : 8,
                         maxLines: 24,
                         textCapitalization: TextCapitalization.sentences,
-                        decoration: const InputDecoration(labelText: 'Body', alignLabelWithHint: true, hintText: 'Share your thoughts, theory or recommendation…'),
-                        validator: (v) => (v == null || v.trim().length < 10) ? 'Write at least 10 characters' : null,
+                        decoration: InputDecoration(
+                            labelText: _isArt ? 'Caption (optional)' : 'Body',
+                            alignLabelWithHint: true,
+                            hintText: _isArt ? 'Tools, process, the scene that inspired it…' : 'Share your thoughts, theory or recommendation…'),
+                        validator: (v) => !_isArt && (v == null || v.trim().length < 10) ? 'Write at least 10 characters' : null,
                       ),
                       const SizedBox(height: Space.md),
                       Text('Images (up to ${DiscussionRepository.maxImages})', style: context.text.titleSmall),
@@ -318,8 +365,25 @@ class _ComposeDiscussionScreenState extends ConsumerState<ComposeDiscussionScree
                       ]),
                       const SizedBox(height: 4),
                       Text('JPEG, PNG, WebP or GIF, up to 5 MB each.', style: context.text.bodySmall?.copyWith(color: c.inkFaint)),
+                      if (_isArt) ...[
+                        const SizedBox(height: Space.lg),
+                        Text('Who made it?', style: context.text.titleSmall),
+                        const SizedBox(height: Space.sm),
+                        Wrap(spacing: 6, runSpacing: 6, children: [
+                          ChoiceChip(label: const Text('I made this'), selected: _ownArt, onSelected: (_) => setState(() => _ownArt = true)),
+                          ChoiceChip(label: const Text('Someone else (credit the artist)'), selected: !_ownArt, onSelected: (_) => setState(() => _ownArt = false)),
+                        ]),
+                        const SizedBox(height: Space.sm),
+                        if (!_ownArt)
+                          TextFormField(
+                            controller: _credit,
+                            maxLength: 200,
+                            decoration: const InputDecoration(labelText: 'Artist name and link', hintText: 'e.g. @artist on Pixiv – pixiv.net/…'),
+                            validator: (v) => !_ownArt && (v == null || v.trim().length < 2) ? 'Credit the artist' : null,
+                          ),
+                      ],
                       const SizedBox(height: Space.xl),
-                      Text('Attach a manga (optional)', style: context.text.titleSmall),
+                      Text(_isArt ? 'Which manga or anime is it from?' : 'Attach a manga (optional)', style: context.text.titleSmall),
                       const SizedBox(height: Space.sm),
                       Panel(
                         padding: const EdgeInsets.all(10),

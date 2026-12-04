@@ -21,6 +21,7 @@ import '../community/community_screen.dart';
 import '../library/library_screen.dart';
 import '../reviews/review_screens.dart';
 import '../shelves/shelves_screens.dart';
+import '../fan_art/fan_art_widgets.dart';
 
 class MyProfileScreen extends ConsumerWidget {
   const MyProfileScreen({super.key});
@@ -84,7 +85,7 @@ class ProfileView extends ConsumerStatefulWidget {
 }
 
 class _ProfileViewState extends ConsumerState<ProfileView> with SingleTickerProviderStateMixin {
-  late final _tabs = TabController(length: 4, vsync: this);
+  late final _tabs = TabController(length: 5, vsync: this);
 
   @override
   void dispose() {
@@ -163,7 +164,7 @@ class _ProfileViewState extends ConsumerState<ProfileView> with SingleTickerProv
                 controller: _tabs,
                 isScrollable: true,
                 padding: const EdgeInsets.symmetric(horizontal: Space.sm),
-                tabs: const [Tab(text: 'Overview'), Tab(text: 'Library'), Tab(text: 'Reviews'), Tab(text: 'Discussions')],
+                tabs: const [Tab(text: 'Overview'), Tab(text: 'Library'), Tab(text: 'Reviews'), Tab(text: 'Discussions'), Tab(text: 'Art')],
               ),
             ),
           ),
@@ -180,6 +181,11 @@ class _ProfileViewState extends ConsumerState<ProfileView> with SingleTickerProv
             args: (sort: DiscussionSort.latest, category: null, mangaId: null, userId: p.id, search: null),
             emptyTitle: widget.isMe ? 'No discussions yet' : 'No discussions',
             emptyMessage: widget.isMe ? 'Start a thread in the Community tab.' : '${p.name} hasn\'t started any threads.',
+          ),
+          FanArtGallery(
+            args: fanArtArgs(userId: p.id),
+            emptyMessage: widget.isMe ? 'Art you post shows up here.' : '${p.name} hasn\'t posted fan art yet.',
+            onPost: widget.isMe ? () => postFanArt(context, ref) : null,
           ),
         ]),
       ),

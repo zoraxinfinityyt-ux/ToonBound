@@ -18,6 +18,7 @@ import '../../widgets/primitives.dart';
 import '../../widgets/sheets.dart';
 import '../../widgets/states.dart';
 import '../shelves/shelves_screens.dart';
+import '../fan_art/fan_art_widgets.dart';
 
 class MangaDetailsScreen extends ConsumerWidget {
   const MangaDetailsScreen({super.key, required this.id, this.initial});
@@ -219,6 +220,7 @@ class _Body extends ConsumerWidget {
         MangaRail(items: details.recommendations, heroPrefix: 'sim-${m.id}', itemWidth: 116),
       ],
       _ReviewsSection(manga: m),
+      if (Env.hasBackend) FanArtSection(manga: m),
       _DiscussionsSection(manga: m),
       Padding(
         padding: const EdgeInsets.fromLTRB(Space.gutter, Space.xl, Space.gutter, 0),

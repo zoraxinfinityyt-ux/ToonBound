@@ -313,7 +313,8 @@ enum DiscussionCategory {
   characters('characters', 'Characters', Icons.person_search_outlined),
   mangaSpecific('manga_specific', 'Manga Talk', Icons.menu_book_outlined),
   reviewsOpinions('reviews_opinions', 'Opinions', Icons.rate_review_outlined),
-  newDiscoveries('new_discoveries', 'New Finds', Icons.explore_outlined);
+  newDiscoveries('new_discoveries', 'New Finds', Icons.explore_outlined),
+  fanArt('fan_art', 'Fan Art', Icons.palette_outlined);
 
   const DiscussionCategory(this.db, this.label, this.icon);
   final String db;
@@ -341,6 +342,8 @@ class Discussion {
     this.manga,
     this.likedByMe = false,
     this.imageUrls = const [],
+    this.artStatus,
+    this.artCredit,
   });
 
   final String id;
@@ -359,6 +362,22 @@ class Discussion {
   final Manga? manga;
   final bool likedByMe;
   final List<String> imageUrls;
+
+  /// Fan art only: checking / approved / blocked / review (see migration 0017).
+  final String? artStatus;
+
+  /// Fan art only: the artist to credit; null means the poster made it.
+  final String? artCredit;
+
+  bool get isFanArt => category == DiscussionCategory.fanArt;
+
+  /// Short label for fan art that isn't public yet.
+  String? get artStatusLabel => switch (artStatus) {
+        'checking' => 'Checking…',
+        'review' => 'In review',
+        'blocked' => 'Removed',
+        _ => null,
+      };
 
   bool get edited => updatedAt.difference(createdAt).inMinutes > 1;
 
@@ -380,6 +399,8 @@ class Discussion {
         author: j['author'] == null ? null : Profile.fromJson(j['author'] as Map<String, dynamic>),
         manga: j['manga'] == null ? null : Manga.fromCache(j['manga'] as Map<String, dynamic>),
         imageUrls: ((j['image_urls'] as List?) ?? const []).cast<String>(),
+        artStatus: j['art_status'] as String?,
+        artCredit: j['art_credit'] as String?,
       );
 
   Discussion copyWith({bool? likedByMe, int? likeCount, int? replyCount}) => Discussion(
@@ -398,6 +419,8 @@ class Discussion {
         author: author,
         manga: manga,
         likedByMe: likedByMe ?? this.likedByMe,
+        artStatus: artStatus,
+        artCredit: artCredit,
         imageUrls: imageUrls,
       );
 }

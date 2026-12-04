@@ -15,6 +15,7 @@ class Routes {
   static void writeReview(BuildContext c, {Manga? manga, String? editId}) =>
       c.push(editId != null ? '/review/$editId/edit' : '/write-review', extra: manga);
   static void newDiscussion(BuildContext c, {Manga? manga}) => c.push('/new-discussion', extra: manga);
+  static void newFanArt(BuildContext c, {Manga? manga}) => c.push('/new-fan-art', extra: manga);
   static void editDiscussion(BuildContext c, String id) => c.push('/discussion/$id/edit');
   static void search(BuildContext c, {String? q}) => c.push(q == null ? '/search' : '/search?q=${Uri.encodeQueryComponent(q)}');
   static void genre(BuildContext c, String g) => c.push('/genre/${Uri.encodeComponent(g)}');

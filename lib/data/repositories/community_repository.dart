@@ -193,6 +193,7 @@ class DiscussionRepository {
     required bool spoiler,
     Manga? manga,
     List<String> imageUrls = const [],
+    String? artCredit,
   }) =>
       guard(() async {
         final uid = requireUid();
@@ -208,10 +209,12 @@ class DiscussionRepository {
               'spoiler': spoiler,
               'manga_id': manga?.id,
               'image_urls': imageUrls,
+              if (category == DiscussionCategory.fanArt) 'art_credit': _credit(artCredit),
             })
             .select(Discussion.select)
             .single();
-        return Discussion.fromJson(row);
+        final d = Discussion.fromJson(row);
+        return d.isFanArt ? await _checked(d) : d;
       });
 
   Future<Discussion> update(
@@ -224,6 +227,7 @@ class DiscussionRepository {
     Manga? manga,
     List<String> imageUrls = const [],
     List<String> removedImageUrls = const [],
+    String? artCredit,
   }) =>
       guard(() async {
         if (manga != null) await _cache.ensure(manga);
@@ -237,14 +241,30 @@ class DiscussionRepository {
               'spoiler': spoiler,
               'manga_id': manga?.id,
               'image_urls': imageUrls,
+              if (category == DiscussionCategory.fanArt) 'art_credit': _credit(artCredit),
             })
             .eq('id', id)
             .eq('user_id', requireUid())
             .select(Discussion.select)
             .single();
         await _removeImages(removedImageUrls);
-        return Discussion.fromJson(row);
+        final d = Discussion.fromJson(row);
+        return d.isFanArt && d.artStatus == 'checking' ? await _checked(d) : d;
       });
+
+  static String? _credit(String? s) => (s?.trim().isEmpty ?? true) ? null : s!.trim();
+
+  /// Runs the explicit-content check (Edge Function moderate-fan-art) and returns
+  /// the post as it stands afterwards. If the check can't be reached the post
+  /// simply stays hidden and shows up in the moderation queue.
+  Future<Discussion> _checked(Discussion d) async {
+    try {
+      await sb.functions.invoke('moderate-fan-art', body: {'discussion_id': d.id});
+      return await get(d.id);
+    } catch (_) {
+      return d;
+    }
+  }
 
   Future<void> delete(String id, {List<String> imageUrls = const []}) => guard(() async {
         await sb.from('discussions').delete().eq('id', id).eq('user_id', requireUid());
@@ -280,16 +300,19 @@ class DiscussionRepository {
   Future<void> _removeImages(List<String> urls) async {
     final uid = currentUid;
     if (uid == null || urls.isEmpty) return;
-    const marker = '/post-images/';
-    final paths = [
-      for (final u in urls)
-        if (u.contains(marker)) Uri.decodeComponent(u.substring(u.indexOf(marker) + marker.length).split('?').first),
-    ].where((p) => p.startsWith('$uid/')).toList();
-    if (paths.isEmpty) return;
-    try {
-      await sb.storage.from('post-images').remove(paths);
-    } catch (_) {
-      // Orphaned files are harmless; never fail the user's action over them.
+    // Post images, and approved fan art copies (the fan-art bucket).
+    for (final bucket in const ['post-images', 'fan-art']) {
+      final marker = '/$bucket/';
+      final paths = [
+        for (final u in urls)
+          if (u.contains(marker)) Uri.decodeComponent(u.substring(u.indexOf(marker) + marker.length).split('?').first),
+      ].where((p) => p.startsWith('$uid/')).toList();
+      if (paths.isEmpty) continue;
+      try {
+        await sb.storage.from(bucket).remove(paths);
+      } catch (_) {
+        // Orphaned files are harmless; never fail the user's action over them.
+      }
     }
   }
 

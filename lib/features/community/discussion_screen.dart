@@ -15,6 +15,7 @@ import '../../widgets/sheets.dart';
 import '../../widgets/states.dart';
 import '../../widgets/rich_post_text.dart';
 import '../../widgets/post_images.dart';
+import '../fan_art/fan_art_widgets.dart';
 
 void invalidateDiscussionCaches(WidgetRef ref) {
   ref.invalidate(discussionsFeedProvider);
@@ -151,6 +152,10 @@ class _DiscussionScreenState extends ConsumerState<DiscussionScreen> {
                     Text(d.title, style: context.text.headlineMedium?.copyWith(height: 1.2)),
                     const SizedBox(height: Space.lg),
                     AuthorLine(author: d.author, time: d.createdAt, edited: d.edited),
+                    if (d.isFanArt) ...[
+                      const SizedBox(height: Space.md),
+                      FanArtInfo(post: d, isMine: d.userId == ref.watch(uidProvider)),
+                    ],
                     if (d.manga != null) ...[
                       const SizedBox(height: Space.lg),
                       Panel(
