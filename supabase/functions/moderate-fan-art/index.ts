@@ -51,7 +51,11 @@ Deno.serve(async (req) => {
   const urls: string[] = d.image_urls ?? [];
 
   try {
-    if (!user || !secret) throw new Error('Sightengine keys are not set');
+    if (!user || !secret) {
+      // Names only (never values), to spot a mistyped secret name.
+      const similar = Object.keys(Deno.env.toObject()).filter((k) => /sight|engine/i.test(k));
+      throw new Error(`Sightengine keys are not set (similar secret names: ${JSON.stringify(similar)})`);
+    }
     const scores = [];
     for (const url of urls) {
       const q = new URLSearchParams({ models: 'nudity-2.1', api_user: user, api_secret: secret, url });
