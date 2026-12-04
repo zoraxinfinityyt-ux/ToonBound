@@ -1,8 +1,8 @@
 # ToonBound
 
-A manga **discovery, collection, review and community** app built with Flutter + Supabase.
-ToonBound deliberately does **not** host, scrape or display manga chapters — it's about finding,
-organizing and talking about manga.
+A manga and anime **discovery, collection, review and community** app built with Flutter + Supabase.
+ToonBound deliberately does **not** host, scrape or display chapters or episodes — it's about finding,
+organizing and talking about manga and anime. The full, current feature list is in [docs/FEATURES.md](docs/FEATURES.md).
 
 - **Discover** — trending, data-driven shelves (Hidden Gems, Beginner Friendly, Completed…), 19 genres,
   combinable filters (genre, status, type, demographic, score, popularity, year) and 7 sort orders,
