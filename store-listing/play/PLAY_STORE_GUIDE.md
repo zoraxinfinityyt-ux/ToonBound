@@ -4,7 +4,7 @@ Everything to upload is in this folder:
 
 | File | Where it goes |
 |---|---|
-| `toonbound-1.2.0.aab` | Testing / Production → Create release → App bundles |
+| `toonbound-1.2.0-2005.aab` | Testing / Production → Create release → App bundles |
 | `icon_512.png` | Main store listing → App icon |
 | `feature_graphic_1024x500.png` | Main store listing → Feature graphic |
 | `1_welcome.png` … `8_profile.png` (1080 × 1920) | Main store listing → Phone screenshots, in this order |
@@ -197,7 +197,7 @@ accounts, and fan art is filtered automatically.
 
 1. **Testing → Closed testing → Create track** (or use the default "Closed testing - Alpha").
 2. **Testers:** create an email list with 12+ Gmail addresses → Save.
-3. **Create new release** → upload `toonbound-1.2.0.aab` → accept Google-managed signing.
+3. **Create new release** → upload `toonbound-1.2.0-2005.aab` → accept Google-managed signing.
 4. Release name: `1.2.0` · Release notes:
    ```
    Anime alongside manga, a Fan Art gallery with automatic content checks, and direct messages.
