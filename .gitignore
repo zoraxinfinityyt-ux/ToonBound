@@ -51,3 +51,6 @@ test/live/*.local.json
 
 # Locally built installers
 /release/
+
+# App bundles for Play (built locally, uploaded by hand)
+*.aab
